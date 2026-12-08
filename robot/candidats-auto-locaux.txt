@@ -1,0 +1,12 @@
+#local
+# Yokalivré — univers AUTOMOBILE, boutiques déjà sur place.
+# Installées dans les territoires : pas d'économie sur le prix, mais
+# un délai court et pas d'octroi de mer à avancer. Elles ont leur
+# place dans le moteur, simplement repérées comme locales pour que le
+# classement puisse les distinguer de celles de métropole.
+
+https://pieceautoweb.com          # Fort-de-France (972)
+https://acpparts.fr               # Guadeloupe (971)
+https://piecesenstock.com         # Groupe Citadelle, 972/971/974
+https://mecarare.com              # Martinique, pièces rares
+https://www.autopiec.mq           # Martinique, marketplace locale

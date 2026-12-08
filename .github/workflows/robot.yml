@@ -7,6 +7,10 @@ on:
         description: "Fichier de candidats à inspecter"
         required: true
         default: "robot/candidats-auto.txt"
+        type: choice
+        options:
+          - robot/candidats-auto.txt
+          - robot/candidats-auto-locaux.txt
   schedule:
     # Tous les lundis à 05h00 UTC (01h00 en Martinique)
     - cron: "0 5 * * 1"
@@ -36,7 +40,9 @@ d = json.load(open('resultats.json'))
 print(f'{len(d)} boutiques inspectées')
 for b in d:
     st = b.get('statut_global','?')
-    print(f\"  {st:14s} {b.get('plateforme') or '-':12s} {b['url']}\")
+    tva = ' hors-TVA' if b.get('hors_tva') else ''
+    loc = ' [sur place]' if b.get('local') else ''
+    print(f\"  {st:14s} {b.get('plateforme') or '-':12s} {b['url']}{tva}{loc}\")
 "
 
       - name: Déposer le rapport

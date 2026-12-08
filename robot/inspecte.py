@@ -344,7 +344,7 @@ def courriel(textes):
 # Inspection d'une boutique
 # --------------------------------------------------------------------------
 
-def inspecte(url):
+def inspecte(url, local=False):
     r = {
         "url": url,
         "lu_le": date.today().isoformat(),
@@ -354,6 +354,7 @@ def inspecte(url):
         "constats": [],
         "statut_global": "inconnu",
         "hors_tva": False,
+        "local": False,
         "mots_cles": [],
         "nb_produits_lus": 0,
         "courriel": None,
@@ -361,6 +362,8 @@ def inspecte(url):
         "pages_lues": [],
         "incidents": [],
     }
+
+    r["local"] = local
 
     site = Site(url)
     r["base"] = site.base
@@ -420,18 +423,23 @@ def main():
     if len(sys.argv) < 2:
         print("usage: inspecte.py candidats.txt", file=sys.stderr)
         sys.exit(2)
+    # Une liste dont la premiere ligne est "#local" decrit des boutiques
+    # installees dans les territoires : on les garde, on les marque.
     urls = []
+    local = False
     with open(sys.argv[1], encoding="utf-8") as f:
-        for ligne in f:
+        for n, ligne in enumerate(f):
             ligne = ligne.strip()
+            if n == 0 and ligne.lower() == "#local":
+                local = True
             if ligne and not ligne.startswith("#"):
-                urls.append(ligne)
+                urls.append(ligne.split("#")[0].strip())
 
     sortie = []
     for i, u in enumerate(urls, 1):
-        print(f"[{i}/{len(urls)}] {u}", file=sys.stderr)
+        print(f"[{i}/{len(urls)}]{' [local]' if local else ''} {u}", file=sys.stderr)
         try:
-            sortie.append(inspecte(u))
+            sortie.append(inspecte(u, local=local))
         except Exception as e:
             sortie.append({"url": u, "incidents": [f"plantage: {type(e).__name__}: {e}"]})
     json.dump(sortie, sys.stdout, ensure_ascii=False, indent=1)
