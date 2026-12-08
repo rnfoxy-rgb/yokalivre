@@ -11,6 +11,7 @@ on:
         options:
           - "robot/candidats-auto.txt"
           - "robot/candidats-auto-locaux.txt"
+          - "robot/candidats-auto-3.txt"
   schedule:
     # Tous les lundis à 05h17 UTC (01h17 en Martinique)
     - cron: "17 5 * * 1"
