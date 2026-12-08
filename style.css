@@ -166,3 +166,11 @@ button.primaire .ic{width:18px;height:18px}
 
 .brand:hover span{filter:brightness(1.12)}
 .brand:focus-visible{outline:2px solid var(--accent-vif);outline-offset:4px;border-radius:6px}
+
+/* ===== Lisibilité téléphone ======================================= */
+@media(max-width:640px){
+  #orbit button{font-size:11.5px;padding:7px 10px}
+  .exemples button{font-size:14px;padding:10px 15px}
+  button{padding:13px 16px}
+  .conditions,.ligne-source,.alerte{font-size:.92rem}
+}
