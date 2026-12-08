@@ -76,7 +76,7 @@ EXCLUSIONS = [
     r"(?:uniquement|seulement) (?:en |vers )?(?:france )?m[eé]tropol",
     r"france m[eé]tropolitaine (?:uniquement|seulement)",
     r"m[eé]tropole (?:uniquement|seulement)",
-    r"nous ne livrons pas (?:en |les |vers )?(?:dom|outre)",
+    r"ne livrons (?:\w+ )?pas (?:encore )?(?:en |les |vers |dans (?:les )?)?(?:dom|outre)",
     r"pas de livraison (?:en |vers |dans les )?(?:dom|outre)",
     r"ne livrons pas (?:en |vers )?(?:dom|outre|hors)",
     r"livraison (?:en |uniquement en )?france m[eé]tropolitaine et corse",
