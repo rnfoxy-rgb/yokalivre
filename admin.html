@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yokalivré — journal d'usage</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body{margin:0;background:var(--page);color:var(--texte);font:16px/1.5 var(--police);padding:24px}
+  h1{font-size:1.3rem;margin:0 0 4px}
+  .quand{color:var(--texte-doux);font-size:.85rem;margin:0 0 22px}
+  .cartes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:26px}
+  .carte{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:16px 18px}
+  .carte b{display:block;font-size:2rem;line-height:1.1;color:var(--bouton)}
+  .carte span{font-size:.85rem;color:var(--texte-doux)}
+  h2{font-size:1.05rem;margin:26px 0 10px}
+  table{border-collapse:collapse;width:100%;max-width:560px;background:var(--fiche);
+        border:1px solid var(--bordure);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:8px 14px;font-size:.92rem;border-top:1px solid var(--bordure)}
+  thead th{border-top:none;color:var(--texte-doux);font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .vide{color:var(--texte-doux)}
+  .erreur{background:var(--doute-fond);border-radius:10px;padding:12px 16px;max-width:560px}
+</style>
+</head>
+<body>
+<h1>Journal d'usage</h1>
+<p class="quand" id="quand">Chargement…</p>
+<div class="cartes" id="cartes"></div>
+<div id="contenu"></div>
+
+<script>
+const API = 'https://mhjwzcftxcbkgoclxvtp.supabase.co/rest/v1';
+const CLE = 'sb_publishable_DafJ7MQeazZQct5PrYRnSA_dS9inKZz';
+
+function elt(tag, texte, classe) {
+  const e = document.createElement(tag);
+  if (texte != null) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+
+function tableau(titre, lignes, entetes) {
+  const bloc = document.createElement('div');
+  bloc.append(elt('h2', titre));
+  if (!lignes.length) { bloc.append(elt('p', 'Rien pour l’instant.', 'vide')); return bloc; }
+  const t = document.createElement('table');
+  const thead = document.createElement('thead'); const tr = document.createElement('tr');
+  for (const h of entetes) tr.append(elt('th', h));
+  thead.append(tr); t.append(thead);
+  const corps = document.createElement('tbody');
+  for (const l of lignes) {
+    const r = document.createElement('tr');
+    r.append(elt('td', l[0]));
+    const n = elt('td', String(l[1])); n.className = 'n';
+    r.append(n);
+    corps.append(r);
+  }
+  t.append(corps); bloc.append(t);
+  return bloc;
+}
+
+async function charger() {
+  const r = await fetch(API + '/journal?select=quand,type,terme,territoire&order=quand.desc&limit=5000',
+    { headers: { apikey: CLE, Authorization: 'Bearer ' + CLE } });
+  if (!r.ok) {
+    document.getElementById('quand').textContent = '';
+    document.getElementById('contenu').append(
+      elt('p', 'La lecture du journal n’est pas encore ouverte (réponse ' + r.status + '). '
+        + 'Il faut exécuter le SQL d’ouverture dans Supabase.', 'erreur'));
+    return;
+  }
+  const lignes = await r.json();
+  const visites = lignes.filter(l => l.type === 'visite');
+  const recherches = lignes.filter(l => l.type === 'recherche');
+  const jour = q => new Date(q).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+  const depuis = Date.now() - 7 * 86400e3;
+
+  const cartes = document.getElementById('cartes');
+  for (const [n, l] of [[visites.length, 'visites en tout'],
+                        [visites.filter(v => new Date(v.quand) > depuis).length, 'visites sur 7 jours'],
+                        [recherches.length, 'recherches en tout']]) {
+    const c = elt('div', null, 'carte');
+    c.append(elt('b', String(n)), elt('span', l));
+    cartes.append(c);
+  }
+
+  const compte = (liste, cle) => {
+    const m = new Map();
+    for (const l of liste) { const v = cle(l); if (v) m.set(v, (m.get(v) || 0) + 1); }
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+
+  const contenu = document.getElementById('contenu');
+  contenu.append(tableau('Visites par jour', compte(visites, v => jour(v.quand)).slice(0, 14), ['Jour', 'Visites']));
+  contenu.append(tableau('Ce que les gens cherchent', compte(recherches, r => r.terme).slice(0, 25), ['Terme', 'Fois']));
+  contenu.append(tableau('Vers quel territoire', compte(lignes, l => l.territoire).slice(0, 12), ['Territoire', 'Fois']));
+  document.getElementById('quand').textContent =
+    'Relevé du ' + new Date().toLocaleString('fr-FR') + ' — ' + lignes.length + ' lignes de journal.';
+}
+charger();
+</script>
+</body>
+</html>
