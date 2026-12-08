@@ -56,11 +56,16 @@ TERRITOIRES = {
     10: ("Wallis-et-Futuna",        [r"wallis", r"futuna"],               ["986"]),
 }
 
-# Mentions globales : couvrent plusieurs territoires d'un coup
+# Mentions globales : couvrent plusieurs territoires d'un coup.
+# Attention aux bornes de mot : sans elles, "dom" se retrouve dans
+# "domaines", "domicile", "dommage", et tout devient un faux positif.
+# "com" (collectivite d'outre-mer) est volontairement absent : trop
+# present dans les adresses et les mots courants pour valoir quoi que ce soit.
 GLOBAL_POSITIF = [
-    r"dom[\s\-]?tom", r"d\.?o\.?m\.?", r"outre[\s\-]?mer", r"\bdrom\b",
+    r"\bdom[\s\-]?tom\b", r"\bd\.o\.m\.?", r"\bdom\b[\s\-]?/?[\s\-]?\btom\b",
+    r"outre[\s\-]?mer", r"\bdrom\b",
     r"d[eé]partements? d.outre[\s\-]?mer", r"territoires? d.outre[\s\-]?mer",
-    r"antilles", r"\bcom\b",
+    r"\bantilles\b",
 ]
 
 # Formules qui EXCLUENT l'outre-mer. Priorité absolue sur le positif.
