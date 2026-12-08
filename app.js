@@ -412,6 +412,17 @@ async function demarrer() {
   }
 }
 
+// Le logotype ramène à l'accueil : on vide la recherche et les filtres,
+// on garde la destination choisie, et on remonte en haut de page.
+document.getElementById('accueil-lien').onclick = e => {
+  e.preventDefault();
+  q.value = '';
+  categorie.value = '';
+  specialisees.checked = false;
+  afficher();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
 document.getElementById('formulaire').onsubmit = e => { e.preventDefault(); afficher(); };
 document.getElementById('chercher').onclick = afficher;
 categorie.onchange = afficher;

@@ -18,7 +18,7 @@ header{background:radial-gradient(ellipse at 52% 58%,var(--bandeau-centre) 0%,va
 }
 header .promesse{display:block;color:var(--promesse);letter-spacing:2.5px;font-size:11px;
   font-weight:700;text-transform:uppercase;margin-bottom:2px}
-.brand{display:inline-block;font:900 clamp(30px,4vw,44px)/1.1 var(--police-logo);
+.brand{display:inline-block;text-decoration:none;cursor:pointer;font:900 clamp(30px,4vw,44px)/1.1 var(--police-logo);
   letter-spacing:-.065em;transform:skewX(-9deg);color:var(--bandeau-texte);padding:0 .12em}
 .brand span{color:var(--accent-vif)}
 .brand i{font-style:normal;color:var(--accent-chaud)}
@@ -163,3 +163,6 @@ button.primaire{display:inline-flex;align-items:center;justify-content:center;ga
 button.primaire .ic{width:18px;height:18px}
 .filtres label{display:flex;align-items:center;gap:6px}
 .filtres label .ic{width:16px;height:16px;color:var(--bouton)}
+
+.brand:hover span{filter:brightness(1.12)}
+.brand:focus-visible{outline:2px solid var(--accent-vif);outline-offset:4px;border-radius:6px}
