@@ -41,5 +41,5 @@ if detail:
     print("\n" + "=" * 70 + "\nRAPPORT DETAILLE\n" + "=" * 70)
     for b in boutiques:
         allege = dict(b)
-        allege["mots_cles"] = b.get("mots_cles", [])[:25]
+        allege["mots_cles"] = b.get("mots_cles", [])  # complet : sert a nourrir le dictionnaire
         print(json.dumps(allege, ensure_ascii=False, indent=1))
