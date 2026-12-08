@@ -30,3 +30,30 @@ https://www.tuning-gt.com
 # --- Témoin négatif : annonce "hors Corse et outre-mer".
 # Doit sortir en "exclu". Si le robot le confirme, il se trompe.
 https://www.auto-doc.fr
+
+# --- Fournée 2 (08/12) : généralistes de la pièce
+https://www.partauto.fr
+https://www.piecesauto-pro.fr
+https://www.motointegrator.fr
+https://easypiecefrance.fr
+https://www.autodistribution.fr
+https://www.norauto.fr
+https://www.oreca-store.com
+https://www.autopieces-online.fr
+
+# --- Fournée 2 : spécialistes 4x4
+https://www.rld-autos.com
+https://www.dlsfrance.com
+https://www.euro4x4parts.com
+https://www.mg4x4.com
+https://www.allmakes.fr
+https://modulauto.com
+https://www.leader4x4.com
+
+# --- Fournée 2 : attelage, barres et coffres de toit
+https://www.france-attelage.com
+https://www.barre-de-toit.fr
+https://www.france-galerie.com
+https://www.attelage-remorque.com
+https://attelage-accessoire-auto.com
+https://www.carpratik.com
