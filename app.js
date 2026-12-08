@@ -132,8 +132,25 @@ function fiche(b, terme, territoireId) {
    au globe par une route aérienne animée. Reprise du prototype.
    --------------------------------------------------------------- */
 const orbite = document.getElementById('orbit');
-const POSTES_LARGE = [[16,50],[19,33],[20,68],[80,34],[84,53],[21,14],[22,86],[50,7],[79,87],[80,71],[79,14]];
-const POSTES_ETROIT = [[15,49],[16,35],[16,64],[84,35],[85,49],[18,21],[20,79],[50,6],[80,79],[84,64],[82,21]];
+
+/* Chaque territoire a un cap, en degrés depuis le haut du globe.
+   Négatif à gauche (Atlantique, Caraïbes), positif à droite
+   (océan Indien, Pacifique) — comme sur une carte. Les positions
+   sont recalculées à chaque redimensionnement, donc le dessin
+   tient quelle que soit la taille du globe. */
+const CAPS = {
+  7: 0,      // Saint-Pierre-et-Miquelon, plein nord
+  5: -42,    // Saint-Martin
+  1: -72,    // Guadeloupe
+  0: -100,   // Martinique
+  2: -128,   // Guyane
+  6: -156,   // Saint-Barthélemy
+  10: 42,    // Wallis-et-Futuna
+  3: 72,     // La Réunion
+  4: 100,    // Mayotte
+  9: 128,    // Nouvelle-Calédonie
+  8: 156     // Polynésie française
+};
 let routes = null;
 
 function monterOrbite() {
@@ -161,16 +178,24 @@ function tracerRoutes() {
   const image = orbite.querySelector('img');
   if (!cadre.width || !image) return;
   const cx0 = cadre.width / 2, cy0 = cadre.height / 2;
-  const rayon = image.getBoundingClientRect().width * 0.34;
-  const postes = window.innerWidth <= 800 ? POSTES_ETROIT : POSTES_LARGE;
+  const rayonGlobe = image.getBoundingClientRect().width / 2;
+  const rayon = rayonGlobe * 0.68;
   const choisi = Number(zone.value);
+
+  // Rayons de l'ellipse où se posent les étiquettes : large
+  // horizontalement (les noms sont longs), serré verticalement.
+  const large = Math.max(0, cadre.width / 2 - 78);
+  const haut = Math.max(0, cadre.height / 2 - 20);
+
   routes.replaceChildren();
 
   orbite.querySelectorAll('button').forEach((bouton, i) => {
-    const p = postes[i] || postes[postes.length - 1];
-    bouton.style.left = p[0] + '%';
-    bouton.style.top = p[1] + '%';
-    const actif = TERRITOIRES[i] && TERRITOIRES[i].id === choisi;
+    const terr = TERRITOIRES[i];
+    const cap = (terr && CAPS[terr.id] !== undefined) ? CAPS[terr.id] : (i * 360 / 11);
+    const a = (cap - 90) * Math.PI / 180;        // 0° = haut
+    bouton.style.left = (50 + Math.cos(a) * large / (cadre.width / 2) * 50) + '%';
+    bouton.style.top = (50 + Math.sin(a) * haut / (cadre.height / 2) * 50) + '%';
+    const actif = terr && terr.id === choisi;
     bouton.setAttribute('aria-pressed', String(actif));
 
     const r = bouton.getBoundingClientRect();
