@@ -322,6 +322,24 @@ function accueil(territoireId) {
   resultats.append(bloc);
 }
 
+// Journal d'usage anonyme : un compteur, rien d'autre. Ni cookie,
+// ni adresse, ni identifiant — juste « une visite a eu lieu » et
+// « quelqu'un a cherché tel mot vers tel territoire », pour savoir
+// si le site sert à quelqu'un.
+function journal(type, terme) {
+  try {
+    fetch(API + '/journal', {
+      method: 'POST',
+      headers: { apikey: CLE, Authorization: 'Bearer ' + CLE,
+                 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        type, terme: terme || null,
+        territoire: zone.selectedOptions[0] ? zone.selectedOptions[0].textContent : null,
+      }),
+    }).catch(() => {});
+  } catch (e) { /* le journal ne doit jamais gêner la recherche */ }
+}
+
 function afficher() {
   const terme = q.value.trim();
   const territoireId = Number(zone.value);
@@ -333,6 +351,8 @@ function afficher() {
     tracerRoutes();
     return;
   }
+
+  journal('recherche', terme || cat || 'spécialisées');
 
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
@@ -391,6 +411,7 @@ async function demarrer() {
     BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
 
     for (const t of TERRITOIRES) zone.add(new Option(t.nom, t.id));
+    journal('visite');
     monterOrbite();
     const cats = [...new Set(BOUTIQUES.flatMap(b => b.categories || []))].sort((a, b) => a.localeCompare(b));
     for (const c of cats) categorie.add(new Option(c + ' (' + BOUTIQUES.filter(b => (b.categories || []).includes(c)).length + ')', c));
