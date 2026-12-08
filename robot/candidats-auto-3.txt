@@ -1,0 +1,35 @@
+# Yokalivré — fournée 3 (08/12) : univers AUTOMOBILE.
+# Nouveaux angles : pneus, pièces d'occasion, grands généralistes,
+# batteries, tuning/performance. Une URL par ligne. Le robot lit,
+# il ne conclut pas.
+
+# --- Pneus
+https://www.allopneus.com
+https://www.1001pneus.fr
+https://www.pneus-online.fr
+https://www.bonspneus.fr
+https://www.maisondupneu.fr
+
+# --- Grands généralistes de la pièce (verdict utile même si « exclu »)
+https://www.oscaro.com
+https://www.mister-auto.com
+https://www.yakarouler.com
+https://www.carter-cash.com
+https://www.piecesauto24.com
+https://www.carpardoo.fr
+
+# --- Pièces d'occasion (casses en ligne)
+https://www.opisto.fr
+https://www.france-casse.fr
+https://reparcar.fr
+https://www.careco.fr
+https://www.stopieces-auto.fr
+
+# --- Batteries
+https://batterie-boutique.fr
+
+# --- Tuning / performance / 4x4
+https://www.gt2i.com
+https://www.driftshop.fr
+https://www.equip-raid.fr
+https://www.shopimport-tuning.com
