@@ -214,6 +214,10 @@ class Site:
             elif json_attendu:
                 res = ("ok", r.json())
             else:
+                # Sans en-tete de jeu de caracteres, requests suppose du
+                # latin-1 et les accents francais ressortent en "Ã©".
+                if not r.encoding or "charset" not in r.headers.get("content-type", ""):
+                    r.encoding = r.apparent_encoding or r.encoding
                 res = ("ok", r.text)
         except Exception as e:
             self.dernier = time.time()
