@@ -4,16 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       liste:
-        description: "Fichier de candidats à inspecter"
+        description: "Liste de boutiques à inspecter"
         required: true
         default: "robot/candidats-auto.txt"
         type: choice
         options:
-          - robot/candidats-auto.txt
-          - robot/candidats-auto-locaux.txt
+          - "robot/candidats-auto.txt"
+          - "robot/candidats-auto-locaux.txt"
   schedule:
-    # Tous les lundis à 05h00 UTC (01h00 en Martinique)
-    - cron: "0 5 * * 1"
+    # Tous les lundis à 05h17 UTC (01h17 en Martinique)
+    - cron: "17 5 * * 1"
 
 jobs:
   inspecter:
@@ -27,25 +27,20 @@ jobs:
           python-version: "3.12"
 
       - name: Installer les dépendances
-        run: pip install --quiet requests beautifulsoup4
+        run: pip install --quiet -r robot/requirements.txt
 
       - name: Inspecter
+        env:
+          LISTE: ${{ inputs.liste || 'robot/candidats-auto.txt' }}
         run: |
-          LISTE="${{ github.event.inputs.liste || 'robot/candidats-auto.txt' }}"
           echo "Liste : $LISTE"
           python3 robot/inspecte.py "$LISTE" > resultats.json
-          python3 -c "
-import json
-d = json.load(open('resultats.json'))
-print(f'{len(d)} boutiques inspectées')
-for b in d:
-    st = b.get('statut_global','?')
-    tva = ' hors-TVA' if b.get('hors_tva') else ''
-    loc = ' [sur place]' if b.get('local') else ''
-    print(f\"  {st:14s} {b.get('plateforme') or '-':12s} {b['url']}{tva}{loc}\")
-"
+
+      - name: Résumé
+        run: python3 robot/resume.py resultats.json
 
       - name: Déposer le rapport
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapport-inspection
