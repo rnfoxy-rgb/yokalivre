@@ -33,18 +33,27 @@ MAX_PRODUITS = 250
 # Territoires
 # --------------------------------------------------------------------------
 
+# 986 et 987 sont aussi des Porsche Boxster et Cayman : un code a trois
+# chiffres ne compte que dans une phrase qui parle d'envoi.
+CONTEXTE_LIVRAISON = [
+    r"livr", r"exp[eé]di", r"envoi", r"\bport\b", r"colis", r"transport",
+    r"d[eé]lai", r"zone", r"destination", r"frais", r"outre[\s\-]?mer", r"\bdom\b",
+]
+
+# Pour chaque territoire : son nom, les motifs de NOM (toujours valables)
+# et les CODES postaux (valables seulement dans une phrase qui parle d'envoi).
 TERRITOIRES = {
-    0:  ("Martinique",              [r"martinique", r"\b972\b"]),
-    1:  ("Guadeloupe",              [r"guadeloupe", r"\b971\b"]),
-    2:  ("Guyane",                  [r"guyane", r"\b973\b"]),
-    3:  ("La Réunion",              [r"\br[eé]union\b", r"\b974\b"]),
-    4:  ("Mayotte",                 [r"mayotte", r"\b976\b"]),
-    5:  ("Saint-Martin",            [r"saint[- ]martin", r"\b978\b"]),
-    6:  ("Saint-Barthélemy",        [r"saint[- ]barth", r"\b977\b"]),
-    7:  ("Saint-Pierre-et-Miquelon",[r"saint[- ]pierre[- ]et[- ]miquelon", r"\b975\b"]),
-    8:  ("Polynésie française",     [r"polyn[eé]sie", r"tahiti", r"\b987\b"]),
-    9:  ("Nouvelle-Calédonie",      [r"nouvelle[- ]cal[eé]donie", r"\bcal[eé]donie\b", r"\b988\b"]),
-    10: ("Wallis-et-Futuna",        [r"wallis", r"futuna", r"\b986\b"]),
+    0:  ("Martinique",              [r"martinique"],                      ["972"]),
+    1:  ("Guadeloupe",              [r"guadeloupe"],                      ["971"]),
+    2:  ("Guyane",                  [r"guyane"],                          ["973"]),
+    3:  ("La Réunion",              [r"\br[eé]union\b"],                  ["974"]),
+    4:  ("Mayotte",                 [r"mayotte"],                         ["976"]),
+    5:  ("Saint-Martin",            [r"saint[- ]martin"],                 ["978"]),
+    6:  ("Saint-Barthélemy",        [r"saint[- ]barth"],                  ["977"]),
+    7:  ("Saint-Pierre-et-Miquelon",[r"saint[- ]pierre[- ]et[- ]miquelon"],["975"]),
+    8:  ("Polynésie française",     [r"polyn[eé]sie", r"tahiti"],         ["987"]),
+    9:  ("Nouvelle-Calédonie",      [r"nouvelle[- ]cal[eé]donie", r"\bcal[eé]donie\b"], ["988"]),
+    10: ("Wallis-et-Futuna",        [r"wallis", r"futuna"],               ["986"]),
 }
 
 # Mentions globales : couvrent plusieurs territoires d'un coup
@@ -135,6 +144,9 @@ the and for with from this that your our you""".split())
 # Outils
 # --------------------------------------------------------------------------
 
+# Reconnait un motif qui n'est qu'un code a trois chiffres, du genre r"\b972\b"
+
+
 def sans_accents(t):
     t = unicodedata.normalize("NFD", t)
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
@@ -157,7 +169,11 @@ class Site:
         self.base = base_de(url)
         self.hote = urllib.parse.urlparse(self.base).netloc
         self.s = requests.Session()
-        self.s.headers["User-Agent"] = UA
+        self.s.headers.update({
+            "User-Agent": UA,
+            "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "fr-FR,fr;q=0.9",
+        })
         self.cache = {}
         self.dernier = 0.0
         self.rp = urllib.robotparser.RobotFileParser()
@@ -218,9 +234,13 @@ def lit_livraison(texte, source):
         p = plat(ph)
         exclu = any(re.search(x, p) for x in EXCLUSIONS)
 
+        contexte = any(re.search(c, p) for c in CONTEXTE_LIVRAISON)
+
         touches = set()
-        for tid, (nom, motifs) in TERRITOIRES.items():
+        for tid, (nom, motifs, codes) in TERRITOIRES.items():
             if any(re.search(m, p) for m in motifs):
+                touches.add(tid)
+            elif contexte and any(re.search(r"\b" + c + r"\b", p) for c in codes):
                 touches.add(tid)
         global_touche = any(re.search(g, p) for g in GLOBAL_POSITIF)
 
@@ -396,9 +416,19 @@ def inspecte(url, local=False):
     # L'accueil aussi, au cas où la mention y figure (bandeau)
     r["constats"].extend(lit_livraison(textes[0], site.base + "/"))
 
-    # Verdict proposé — jamais "confirmé" sans relecture humaine
-    if any(c["statut"] == "exclu" for c in r["constats"]):
+    # Verdict proposé — jamais "confirmé" sans relecture humaine.
+    # Cas réel : une page de livraison annonce l'outre-mer pendant que les
+    # CGV gardent la clause type "hors DOM/TOM", périmée. Ce n'est pas un
+    # refus, c'est une contradiction, et elle se tranche à la main.
+    exclusions = [c for c in r["constats"] if c["statut"] == "exclu"]
+    positifs = [c for c in r["constats"]
+                if c["statut"] != "exclu" and (c["territoires"] or c["global"])]
+    if exclusions and positifs:
+        r["statut_global"] = "contradiction"
+    elif exclusions:
         r["statut_global"] = "exclu"
+    elif positifs:
+        r["statut_global"] = "a_verifier"
     elif r["constats"]:
         r["statut_global"] = "a_verifier"
     else:

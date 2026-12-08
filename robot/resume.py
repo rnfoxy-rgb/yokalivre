@@ -4,7 +4,9 @@
 import json
 import sys
 
-chemin = sys.argv[1] if len(sys.argv) > 1 else "resultats.json"
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+detail = "--detail" in sys.argv
+chemin = args[0] if args else "resultats.json"
 with open(chemin, encoding="utf-8") as f:
     boutiques = json.load(f)
 
@@ -27,7 +29,17 @@ for b in boutiques:
     print(f"  {st:14s} {(b.get('plateforme') or '-'):12s} {b['url']}{suffixe}")
     for c in b.get("constats", [])[:2]:
         print(f"                 « {c['phrase'][:140]} »")
+    for inc in b.get("incidents", [])[:2]:
+        print(f"                 ! {inc[:140]}")
 
 print()
 for st, n in sorted(compte.items()):
     print(f"{st} : {n}")
+
+if detail:
+    # Tout ce qui a ete vu, sans les listes interminables de mots-cles.
+    print("\n" + "=" * 70 + "\nRAPPORT DETAILLE\n" + "=" * 70)
+    for b in boutiques:
+        allege = dict(b)
+        allege["mots_cles"] = b.get("mots_cles", [])[:25]
+        print(json.dumps(allege, ensure_ascii=False, indent=1))
