@@ -126,6 +126,82 @@ function fiche(b, terme, territoireId) {
   return art;
 }
 
+/* ---------------------------------------------------------------
+   Le globe et les territoires en orbite.
+   Chaque territoire est un bouton posé autour de la Terre, relié
+   au globe par une route aérienne animée. Reprise du prototype.
+   --------------------------------------------------------------- */
+const orbite = document.getElementById('orbit');
+const POSTES_LARGE = [[16,50],[19,33],[20,68],[80,34],[84,53],[21,14],[22,86],[50,7],[79,87],[80,71],[79,14]];
+const POSTES_ETROIT = [[15,49],[16,35],[16,64],[84,35],[85,49],[18,21],[20,79],[50,6],[80,79],[84,64],[82,21]];
+let routes = null;
+
+function monterOrbite() {
+  if (!orbite) return;
+  routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  routes.id = 'routes';
+  routes.setAttribute('aria-hidden', 'true');
+  orbite.append(routes);
+
+  TERRITOIRES.forEach(t => {
+    const b = elt('button', t.nom);
+    b.type = 'button';
+    b.onclick = () => { zone.value = String(t.id); afficher(); };
+    orbite.append(b);
+  });
+
+  new ResizeObserver(tracerRoutes).observe(orbite);
+  window.addEventListener('resize', tracerRoutes);
+  tracerRoutes();
+}
+
+function tracerRoutes() {
+  if (!routes || !orbite) return;
+  const cadre = orbite.getBoundingClientRect();
+  const image = orbite.querySelector('img');
+  if (!cadre.width || !image) return;
+  const cx0 = cadre.width / 2, cy0 = cadre.height / 2;
+  const rayon = image.getBoundingClientRect().width * 0.34;
+  const postes = window.innerWidth <= 800 ? POSTES_ETROIT : POSTES_LARGE;
+  const choisi = Number(zone.value);
+  routes.replaceChildren();
+
+  orbite.querySelectorAll('button').forEach((bouton, i) => {
+    const p = postes[i] || postes[postes.length - 1];
+    bouton.style.left = p[0] + '%';
+    bouton.style.top = p[1] + '%';
+    const actif = TERRITOIRES[i] && TERRITOIRES[i].id === choisi;
+    bouton.setAttribute('aria-pressed', String(actif));
+
+    const r = bouton.getBoundingClientRect();
+    const dx = r.left + r.width / 2 - cadre.left - cx0;
+    const dy = r.top + r.height / 2 - cadre.top - cy0;
+    const d = Math.hypot(dx, dy);
+    if (!d) return;
+    const u = dx / d, v = dy / d;
+    const fin = d - Math.min(r.width / 2 / Math.abs(u || 1e-6), r.height / 2 / Math.abs(v || 1e-6)) - 6;
+    const debut = Math.min(rayon, fin - 38);
+    if (!(fin > debut)) return;
+    const milieu = (debut + fin) / 2, courbe = Math.min(32, (fin - debut) * 0.24);
+    const x = cx0 + fin * u, y = cy0 + fin * v;
+    const qx = cx0 + milieu * u - v * courbe, qy = cy0 + milieu * v + u * courbe;
+    const chemin = `M ${cx0 + debut * u} ${cy0 + debut * v} Q ${qx} ${qy} ${x} ${y}`;
+    const couleur = actif ? '#ffce71' : '#9ffaf2';
+
+    const forme = (type, attrs) => {
+      const e = document.createElementNS(routes.namespaceURI, type);
+      for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, val);
+      routes.append(e);
+    };
+    forme('path', { d: chemin, fill: 'none', stroke: '#081329', 'stroke-width': 4, opacity: .55 });
+    forme('path', { d: chemin, fill: 'none', stroke: couleur, 'stroke-width': actif ? 3 : 2,
+                    'stroke-dasharray': '9 6', class: 'flow' });
+    forme('circle', { cx: cx0 + debut * u, cy: cy0 + debut * v, r: 3, fill: couleur });
+    forme('path', { d: 'M0 0 L-12 -5 L-10 0 L-12 5 Z', fill: couleur,
+                    transform: `translate(${x} ${y}) rotate(${Math.atan2(y - qy, x - qx) * 180 / Math.PI})` });
+  });
+}
+
 function afficher() {
   const terme = q.value.trim();
   const territoireId = Number(zone.value);
@@ -162,6 +238,7 @@ function afficher() {
     return;
   }
   for (const x of liste) resultats.append(fiche(x.b, terme, territoireId));
+  tracerRoutes();
 }
 
 async function demarrer() {
@@ -180,11 +257,14 @@ async function demarrer() {
     BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
 
     for (const t of TERRITOIRES) zone.add(new Option(t.nom, t.id));
+    monterOrbite();
     const cats = [...new Set(BOUTIQUES.flatMap(b => b.categories || []))].sort((a, b) => a.localeCompare(b));
     for (const c of cats) categorie.add(new Option(c + ' (' + BOUTIQUES.filter(b => (b.categories || []).includes(c)).length + ')', c));
 
     const ex = document.getElementById('exemples');
-    for (const e of ['plaquette de frein', 'radiateur tucson', 'lave linge bosch', 'coque iphone', 'chambre à air trottinette']) {
+    // Exemples cliquables, choisis dans l'univers réellement couvert.
+    // À revoir quand le catalogue s'ouvrira à d'autres univers.
+    for (const e of ['plaquette de frein', 'échappement inox', 'pare-chocs', 'amortisseur', 'jantes alu']) {
       const btn = elt('button', e); btn.type = 'button';
       btn.onclick = () => { q.value = e; afficher(); };
       ex.append(btn);
