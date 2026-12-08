@@ -184,8 +184,8 @@ function tracerRoutes() {
 
   // Rayons de l'ellipse où se posent les étiquettes : large
   // horizontalement (les noms sont longs), serré verticalement.
-  const large = Math.max(0, cadre.width / 2 - 78);
-  const haut = Math.max(0, cadre.height / 2 - 20);
+  const large = Math.max(0, cadre.width / 2 - 66);
+  const haut = Math.max(0, cadre.height / 2 - 16);
 
   routes.replaceChildren();
 
