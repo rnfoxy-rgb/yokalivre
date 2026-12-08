@@ -39,6 +39,10 @@ jobs:
       - name: Résumé
         run: python3 robot/resume.py resultats.json
 
+      - name: Rapport détaillé dans le journal
+        if: always()
+        run: python3 robot/resume.py resultats.json --detail
+
       - name: Déposer le rapport
         if: always()
         uses: actions/upload-artifact@v4
