@@ -230,10 +230,44 @@ function tracerRoutes() {
   });
 }
 
+/* Page d'accueil : tant que rien n'est demandé, on n'affiche pas la
+   liste entière. On dit ce que contient la base et on invite à chercher. */
+function accueil(territoireId) {
+  const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
+  const versIci = BOUTIQUES.filter(b => statutVers(b, territoireId) === 'confirme').length;
+
+  resume.textContent = '';
+  resultats.replaceChildren();
+
+  const bloc = elt('div', '', 'accueil');
+  bloc.append(elt('h2', 'Qu’est-ce que vous cherchez ?'));
+  bloc.append(elt('p', 'Tapez un article — une pièce, un accessoire, une référence — et '
+    + 'vous aurez les boutiques qui le vendent et qui expédient vers ' + nomZone + '.'));
+
+  const chiffres = elt('div', '', 'chiffres');
+  const bloc3 = (n, l) => { const d = elt('div'); d.append(elt('b', String(n)), elt('span', l)); return d; };
+  chiffres.append(bloc3(versIci, 'boutiques confirmées vers ' + nomZone));
+  chiffres.append(bloc3(BOUTIQUES.length, 'boutiques dans l’annuaire'));
+  chiffres.append(bloc3(TERRITOIRES.length, 'territoires couverts'));
+  bloc.append(chiffres);
+
+  bloc.append(elt('p', 'Chaque condition de livraison affichée a été lue sur le site de la '
+    + 'boutique : le lien de la page et la date figurent sur sa fiche.', 'note'));
+  resultats.append(bloc);
+}
+
 function afficher() {
   const terme = q.value.trim();
   const territoireId = Number(zone.value);
   const cat = categorie.value;
+
+  // Rien de demandé : on reste sur l'accueil.
+  if (!terme && !cat && !specialisees.checked) {
+    accueil(territoireId);
+    tracerRoutes();
+    return;
+  }
+
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
     .map(b => ({ b, score: pertinence(b, terme) }))
