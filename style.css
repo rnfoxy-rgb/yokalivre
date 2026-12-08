@@ -103,7 +103,7 @@ footer{text-align:center;color:var(--texte-doux);font-size:.82rem;padding:0 20px
 
 /* ===== Fiches boutique : vignette, contenu, action ================= */
 article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;
-  align-items:center;background:var(--carte);border:1px solid var(--bordure);
+  align-items:start;background:var(--carte);border:1px solid var(--bordure);
   border-radius:16px;padding:16px 18px;margin:12px 0;
   box-shadow:0 1px 3px rgba(19,37,71,.05)}
 @media(max-width:780px){
@@ -141,7 +141,7 @@ article h2 a:hover{text-decoration:underline}
   border:1px solid var(--doute-bord);color:var(--doute-texte)}
 .alerte svg{width:15px;height:15px;flex:none;margin-top:2px}
 
-.bloc-action{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.bloc-action{display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-top:4px}
 .bloc-action .primaire{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
   background:var(--bouton);color:var(--bouton-texte);border:1px solid var(--bouton);
   border-radius:12px;padding:13px 20px;font-size:.92rem;font-weight:700;text-decoration:none}

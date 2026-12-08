@@ -23,56 +23,56 @@
 :root {
 
   /* --- Le bandeau du haut -------------------------------------- */
-  --bandeau-centre:   #1a73ac;   /* cœur du dégradé */
-  --bandeau-milieu:   #0f4a79;
-  --bandeau-bord:     #0b3155;   /* extérieur du dégradé */
+  --bandeau-centre:   #14648F;   /* cœur du dégradé */
+  --bandeau-milieu:   #103F69;
+  --bandeau-bord:     #0A2343;   /* extérieur du dégradé */
   --bandeau-texte:    #ffffff;
-  --bandeau-second:   #d4e3f5;   /* la phrase sous le titre */
-  --promesse:         #88e6e1;   /* « acheter ailleurs… », en capitales */
+  --bandeau-second:   #E3EFF9;   /* la phrase sous le titre */
+  --promesse:         #86F0E3;   /* « acheter ailleurs… », en capitales */
 
   /* --- Le logotype ---------------------------------------------- */
   --logo-base:        #ffffff;   /* « Yoka » */
-  --accent-vif:       #87eee0;   /* « livr », et les routes du globe */
-  --accent-chaud:     #ffce71;   /* le « é », et la route du territoire choisi */
+  --accent-vif:       #58E8D6;   /* « livr », et les routes du globe */
+  --accent-chaud:     #FFC266;   /* le « é », et la route du territoire choisi */
 
   /* --- Les étiquettes de territoire autour du globe -------------- */
-  --pastille-fond:    #0e3c63;
-  --pastille-bord:    #5b90b8;
-  --pastille-active:  #87eee0;   /* fond du territoire choisi */
-  --pastille-active-texte: #0a2238;
+  --pastille-fond:    #143B60;
+  --pastille-bord:    #79B7D1;
+  --pastille-active:  #72EDDF;   /* fond du territoire choisi */
+  --pastille-active-texte: #092A3A;
 
   /* --- La page --------------------------------------------------- */
-  --page:             #f5f6fc;   /* haut du fond de page */
-  --page-bas:         #ece9fb;   /* bas du fond : dégradé léger */
+  --page:             #F1F6F9;   /* haut du fond de page */
+  --page-bas:         #E2EEF4;   /* bas du fond : dégradé léger */
   --carte:            #ffffff;   /* le grand bloc blanc */
-  --fiche:            #f8f9fc;   /* fond d'une fiche boutique */
-  --bordure:          #ded9ef;
-  --ombre-carte:      #13254712;  /* ombre sous le grand bloc blanc */
-  --texte:            #201738;
-  --texte-doux:       #5f5574;   /* légendes, libellés, notes */
-  --lien:             #1b63a8;
+  --fiche:            #F5FAFC;   /* fond d'une fiche boutique */
+  --bordure:          #C7DCE6;
+  --ombre-carte:      #123D621C;  /* ombre sous le grand bloc blanc */
+  --texte:            #172B3F;
+  --texte-doux:       #4E6375;   /* légendes, libellés, notes */
+  --lien:             #075C91;
 
   /* --- Les boutons principaux ------------------------------------ */
-  --bouton:           #123f67;
-  --bouton-survol:    #0d2f4e;
+  --bouton:           #0D5F88;
+  --bouton-survol:    #08496C;
   --bouton-texte:     #ffffff;
 
   /* --- Les trois états d'une fiche -------------------------------- */
-  --ok-fond:          #dff5ed;   /* livraison confirmée par une source */
-  --ok-texte:         #0b6b52;
-  --ok-bord:          #a9e2d0;
+  --ok-fond:          #DDF3F5;   /* livraison confirmée par une source */
+  --ok-texte:         #07536B;
+  --ok-bord:          #8ACDD7;
 
-  --doute-fond:       #fdf0dc;   /* déclarée par la boutique, sans preuve */
-  --doute-texte:      #8a5a12;
-  --doute-bord:       #f0d3a2;
+  --doute-fond:       #FFF1D1;   /* déclarée par la boutique, sans preuve */
+  --doute-texte:      #694A08;
+  --doute-bord:       #D7B662;
 
-  --non-fond:         #fde8e6;   /* ne livre pas ce territoire */
-  --non-texte:        #9b2c25;
-  --non-bord:         #f3c0bb;
+  --non-fond:         #F9E4EE;   /* ne livre pas ce territoire */
+  --non-texte:        #742B54;
+  --non-bord:         #DB9FBE;
 
-  --eco-fond:         #e2f7ef;   /* facturé hors TVA : l'argent gagné */
-  --eco-texte:        #0b6b52;
-  --eco-bord:         #8fdcc2;
+  --eco-fond:         #E0F5E9;   /* facturé hors TVA : l'argent gagné */
+  --eco-texte:        #175D43;
+  --eco-bord:         #8BCDA9;
 
   /* --- Les polices ------------------------------------------------ */
   --police:      system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
