@@ -13,6 +13,7 @@ on:
           - "robot/candidats-auto-locaux.txt"
           - "robot/candidats-auto-3.txt"
           - "robot/candidats-auto-4.txt"
+          - "robot/candidats-auto-5.txt"
           - "surveillance"
   schedule:
     # Tous les lundis à 05h17 UTC (01h17 en Martinique) : surveillance
