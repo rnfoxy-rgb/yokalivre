@@ -1,0 +1,80 @@
+/* ===================================================================
+   Yokalivré — LES COULEURS, ET RIEN D'AUTRE.
+
+   Ce fichier est le seul à toucher pour changer l'aspect du site.
+   Il ne contient que des valeurs. Aucune mise en page, aucune taille,
+   aucune position : tout ça vit dans style.css, qu'il ne faut pas
+   modifier ici.
+
+   Règle simple : on change ce qu'il y a après les deux-points, jamais
+   le nom qui est avant. Si un nom disparaît, le site casse.
+
+   Contraintes à respecter :
+   - le bandeau porte du texte blanc, il doit rester lisible ;
+   - --accent-vif et --accent-chaud servent aussi à tracer les routes
+     animées sur le globe posé dans le bandeau : ils doivent ressortir
+     sur le fond du bandeau ;
+   - les trois états d'une fiche (confirmé, déclaré, ne livre pas)
+     doivent se distinguer au premier coup d'œil, y compris pour
+     quelqu'un qui confond le rouge et le vert : ne pas compter
+     uniquement sur la teinte.
+   =================================================================== */
+
+:root {
+
+  /* --- Le bandeau du haut -------------------------------------- */
+  --bandeau-centre:   #1a73ac;   /* cœur du dégradé */
+  --bandeau-milieu:   #0f4a79;
+  --bandeau-bord:     #0b3155;   /* extérieur du dégradé */
+  --bandeau-texte:    #ffffff;
+  --bandeau-second:   #d4e3f5;   /* la phrase sous le titre */
+  --promesse:         #88e6e1;   /* « acheter ailleurs… », en capitales */
+
+  /* --- Le logotype ---------------------------------------------- */
+  --logo-base:        #ffffff;   /* « Yoka » */
+  --accent-vif:       #87eee0;   /* « livr », et les routes du globe */
+  --accent-chaud:     #ffce71;   /* le « é », et la route du territoire choisi */
+
+  /* --- Les étiquettes de territoire autour du globe -------------- */
+  --pastille-fond:    #0e3c63;
+  --pastille-bord:    #5b90b8;
+  --pastille-active:  #87eee0;   /* fond du territoire choisi */
+  --pastille-active-texte: #0a2238;
+
+  /* --- La page --------------------------------------------------- */
+  --page:             #f5f6fc;   /* fond général */
+  --carte:            #ffffff;   /* le grand bloc blanc */
+  --fiche:            #f8f9fc;   /* fond d'une fiche boutique */
+  --bordure:          #ded9ef;
+  --ombre-carte:      #13254712;  /* ombre sous le grand bloc blanc */
+  --texte:            #201738;
+  --texte-doux:       #5f5574;   /* légendes, libellés, notes */
+  --lien:             #1b63a8;
+
+  /* --- Les boutons principaux ------------------------------------ */
+  --bouton:           #123f67;
+  --bouton-survol:    #0d2f4e;
+  --bouton-texte:     #ffffff;
+
+  /* --- Les trois états d'une fiche -------------------------------- */
+  --ok-fond:          #dff5ed;   /* livraison confirmée par une source */
+  --ok-texte:         #0b6b52;
+  --ok-bord:          #a9e2d0;
+
+  --doute-fond:       #fdf0dc;   /* déclarée par la boutique, sans preuve */
+  --doute-texte:      #8a5a12;
+  --doute-bord:       #f0d3a2;
+
+  --non-fond:         #fde8e6;   /* ne livre pas ce territoire */
+  --non-texte:        #9b2c25;
+  --non-bord:         #f3c0bb;
+
+  --eco-fond:         #e2f7ef;   /* facturé hors TVA : l'argent gagné */
+  --eco-texte:        #0b6b52;
+  --eco-bord:         #8fdcc2;
+
+  /* --- Les polices ------------------------------------------------ */
+  --police:      system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-logo: "Trebuchet MS", system-ui, sans-serif;
+
+}

@@ -1,0 +1,123 @@
+/* Yokalivré — mise en page et structure.
+   Les couleurs et les polices viennent de theme.css : ce fichier n'en
+   contient aucune en dur. Ne pas modifier pour changer l'aspect. */
+
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--page);color:var(--texte);
+  font:17px/1.5 var(--police)}
+a{color:var(--lien);font-weight:600}
+
+/* ---------- Bandeau ---------- */
+header{background:radial-gradient(ellipse at 52% 58%,var(--bandeau-centre) 0%,var(--bandeau-milieu) 48%,var(--bandeau-bord) 100%);
+  color:var(--bandeau-texte);padding:18px 20px 40px}
+.entete{max-width:1120px;margin:0 auto;display:grid;gap:10px 28px;align-items:center;
+  grid-template-columns:minmax(0,1fr) minmax(0,470px)}
+@media(max-width:860px){
+  .entete{grid-template-columns:1fr;text-align:center}
+  .entete p{margin-left:auto;margin-right:auto}
+}
+header .promesse{display:block;color:var(--promesse);letter-spacing:2.5px;font-size:11px;
+  font-weight:700;text-transform:uppercase;margin-bottom:2px}
+.brand{display:inline-block;font:900 clamp(30px,4vw,44px)/1.1 var(--police-logo);
+  letter-spacing:-.065em;transform:skewX(-9deg);color:var(--bandeau-texte);padding:0 .12em}
+.brand span{color:var(--accent-vif)}
+.brand i{font-style:normal;color:var(--accent-chaud)}
+header h1{margin:8px 0 2px;font-size:clamp(17px,2vw,23px);letter-spacing:-.5px;font-weight:700}
+header p{color:var(--bandeau-second);margin:6px 0 0;max-width:520px;font-size:.88rem}
+
+/* Apparition discrète du titre à l'ouverture : les quatre lignes
+   montent légèrement, l'une après l'autre. Une seule fois, pas de boucle. */
+@keyframes monte{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.entete .texte>*{animation:monte .55s cubic-bezier(.22,.8,.3,1) both}
+.entete .promesse{animation-delay:.05s}
+.entete .brand{animation-delay:.14s}
+.entete h1{animation-delay:.24s}
+.entete p{animation-delay:.34s}
+/* Le logotype garde son inclinaison pendant l'animation */
+@keyframes monteBrand{from{opacity:0;transform:skewX(-9deg) translateY(9px)}
+                      to{opacity:1;transform:skewX(-9deg)}}
+.entete .brand{animation-name:monteBrand}
+@media(prefers-reduced-motion:reduce){
+  .entete .texte>*{animation:none}
+}
+
+/* ---------- Globe et territoires en orbite ---------- */
+#orbit{position:relative;width:100%;height:205px;margin:0}
+#orbit img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:140px;max-width:40%;height:auto;aspect-ratio:1;
+  mask-image:radial-gradient(circle,#000 64%,transparent 71%);
+  -webkit-mask-image:radial-gradient(circle,#000 64%,transparent 71%)}
+#routes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flow{animation:vol 1.4s linear infinite}
+@keyframes vol{to{stroke-dashoffset:-30}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+#orbit button{position:absolute;transform:translate(-50%,-50%);z-index:2;margin:0;
+  color:var(--bandeau-texte);background:var(--pastille-fond);border:1px solid var(--pastille-bord);border-radius:30px;
+  font:600 10.5px/1 var(--police);padding:5px 9px;white-space:nowrap;cursor:pointer}
+#orbit button:hover{border-color:var(--accent-vif)}
+#orbit button[aria-pressed=true]{background:var(--accent-vif);color:var(--pastille-active-texte);border-color:var(--accent-vif)}
+
+/* ---------- Carte blanche ---------- */
+section{margin:-24px auto 48px;width:min(94%,1120px);background:var(--carte);
+  padding:clamp(15px,3vw,32px);border-radius:22px;box-shadow:0 10px 40px var(--ombre-carte)}
+
+input,select,button{border:1px solid var(--bordure);border-radius:14px;background:var(--carte);
+  padding:15px;font:inherit;color:inherit}
+input{width:100%}
+button{cursor:pointer;font-size:14px;padding:11px 16px}
+button.primaire{background:var(--bouton);border-color:var(--bouton);color:var(--bandeau-texte);font-weight:700}
+button.primaire:hover{background:var(--bouton-survol)}
+form.recherche{display:grid;gap:12px;grid-template-columns:1fr 170px}
+@media(max-width:640px){form.recherche{grid-template-columns:1fr}}
+.filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;margin-top:14px}
+.filtres label{display:block;font-weight:600;font-size:14px;color:var(--texte-doux);margin-bottom:4px}
+.filtres select{width:100%}
+.coche{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--texte-doux);
+  font-weight:600;align-self:end;padding-bottom:4px}
+.coche input{width:auto}
+.piste{margin:16px 0 6px;font-size:.82rem;color:var(--texte-doux);font-weight:600}
+.exemples{display:flex;gap:7px;flex-wrap:wrap;margin:0}
+.exemples button{background:var(--fiche);border-style:dashed;color:var(--texte-doux);font-size:13px;
+  padding:7px 13px;border-radius:999px}
+.exemples button:hover{color:var(--texte);border-color:var(--lien)}
+
+.regle{background:var(--fiche);border:1px solid var(--bordure);border-left:3px solid var(--bouton);
+  border-radius:0 12px 12px 0;padding:11px 15px;color:var(--texte-doux);font-size:.86rem;margin:18px 0 0}
+#resume{font-weight:650;margin:20px 0 2px;min-height:1.4em}
+
+/* ---------- Fiches ---------- */
+article{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:22px;margin:16px 0}
+article h2{margin:0;font-size:1.1rem;display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
+article h2 a{text-decoration:none}
+article h2 a:hover{text-decoration:underline}
+.badge{font-size:.72rem;font-weight:700;letter-spacing:.02em;padding:4px 10px;border-radius:999px;
+  background:var(--ok-fond);color:var(--ok-texte);border:1px solid var(--ok-bord)}
+.badge.doute{background:var(--doute-fond);color:var(--doute-texte);border-color:var(--doute-bord)}
+.badge.non{background:var(--non-fond);color:var(--non-texte);border-color:var(--non-bord)}
+.badge.type{background:transparent;color:var(--texte-doux);border-color:var(--bordure);font-weight:600}
+.badge.eco{background:var(--eco-fond);color:var(--ok-texte);border-color:var(--eco-bord)}
+.faits{display:grid;gap:4px 22px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  margin:14px 0 0;font-size:.9rem;color:var(--texte-doux)}
+.faits b{color:var(--texte);font-weight:600}
+.alerte{margin:12px 0 0;padding:10px 13px;border-radius:10px;font-size:.87rem;
+  background:var(--doute-fond);border:1px solid var(--doute-bord);color:var(--doute-texte)}
+.zones{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.zones span{font-size:.76rem;color:var(--texte-doux);border:1px solid var(--bordure);border-radius:7px;padding:3px 9px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 0;align-items:center}
+.actions a{display:inline-block;text-decoration:none;padding:10px 15px;border-radius:12px;
+  border:1px solid var(--bordure);font-size:.88rem;background:var(--carte);margin:0}
+.actions a.primaire{background:var(--bouton);border-color:var(--bouton);color:var(--bandeau-texte);font-weight:700}
+.actions a.primaire:hover{background:var(--bouton-survol)}
+.source{font-size:.78rem;color:var(--texte-doux);margin:12px 0 0}
+.note{font-size:.8rem;color:var(--texte-doux)}
+.accueil{padding:10px 2px 4px}
+.accueil h2{margin:0 0 6px;font-size:1.25rem}
+.accueil p{margin:0 0 4px;color:var(--texte-doux);max-width:620px}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:14px;margin:22px 0 18px}
+.chiffres div{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:16px 18px}
+.chiffres b{display:block;font-size:1.9rem;line-height:1.1;color:var(--bouton)}
+.chiffres span{font-size:.85rem;color:var(--texte-doux)}
+.erreur{background:var(--non-fond);border:1px solid var(--non-bord);color:var(--non-texte);
+  border-radius:12px;padding:15px;font-size:.92rem}
+footer{text-align:center;color:var(--texte-doux);font-size:.82rem;padding:0 20px 40px}
