@@ -1,0 +1,47 @@
+name: Robot — inspection des boutiques
+
+on:
+  workflow_dispatch:
+    inputs:
+      liste:
+        description: "Fichier de candidats à inspecter"
+        required: true
+        default: "robot/candidats-auto.txt"
+  schedule:
+    # Tous les lundis à 05h00 UTC (01h00 en Martinique)
+    - cron: "0 5 * * 1"
+
+jobs:
+  inspecter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: pip install --quiet requests beautifulsoup4
+
+      - name: Inspecter
+        run: |
+          LISTE="${{ github.event.inputs.liste || 'robot/candidats-auto.txt' }}"
+          echo "Liste : $LISTE"
+          python3 robot/inspecte.py "$LISTE" > resultats.json
+          python3 -c "
+import json
+d = json.load(open('resultats.json'))
+print(f'{len(d)} boutiques inspectées')
+for b in d:
+    st = b.get('statut_global','?')
+    print(f\"  {st:14s} {b.get('plateforme') or '-':12s} {b['url']}\")
+"
+
+      - name: Déposer le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-inspection
+          path: resultats.json
+          retention-days: 30

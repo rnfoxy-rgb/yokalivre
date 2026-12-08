@@ -1,0 +1,10 @@
+# Boutiques ÉCARTÉES du catalogue : elles sont installées dans les
+# territoires mêmes. Acheter chez elles ne fait pas économiser —
+# c'est le prix local qu'on cherche à contourner.
+# Gardées ici au cas où on change d'avis (ou pour les démarcher).
+
+https://pieceautoweb.com          # Fort-de-France (972)
+https://acpparts.fr               # Guadeloupe (971)
+https://piecesenstock.com         # Groupe Citadelle, 972/971/974
+https://mecarare.com              # Martinique, pièces rares
+https://www.autopiec.mq           # Martinique, marketplace locale

@@ -23,3 +23,17 @@ Le site ne lit que des données publiques. Aucune clé secrète n'est dans ce d�
 
 Le classement repose sur la livraison confirmée par une source et sur les avis
 des utilisateurs. Jamais sur une rémunération.
+
+## Le robot
+
+`robot/inspecte.py` lit un site marchand et rapporte ce qu'il a vu :
+plateforme, URL de recherche interne, mentions de livraison outre-mer
+(avec la phrase exacte, la page source et la date), facturation hors TVA,
+vocabulaire du catalogue, courriel de contact, programme d'affiliation.
+
+Il ne conclut jamais seul : chaque boutique sort en `exclu`,
+`a_verifier` ou `aucune_mention`. Le passage en « confirmé » dans la base
+se fait après relecture.
+
+Lancement : onglet Actions → « Robot — inspection des boutiques » → Run workflow.
+Le rapport `resultats.json` est déposé en artefact du run.

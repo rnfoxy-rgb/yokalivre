@@ -1,0 +1,32 @@
+# Yokalivré — univers AUTOMOBILE (pièces détachées, accessoires, tuning)
+# Boutiques de métropole / d'Europe qui expédient vers l'outre-mer.
+# Une URL par ligne. Le robot lit, il ne conclut pas : chaque mention
+# est rapportée avec sa page source et sa date.
+
+# --- Mentionnent explicitement l'outre-mer (à confirmer par le robot)
+https://www.ultraperformance.fr
+https://www.street-motorsport.fr
+https://www.jaimemavoiture.fr
+https://www.mondial-piece-carrosserie.com
+https://eurodomservices.com
+https://strasbourg-pieces-auto.fr
+https://dromapproexpress.com
+
+# --- Spécialistes performance / préparation (à vérifier)
+https://www.dtmparts.com
+https://swapland.fr
+https://www.ckctuning.com
+
+# --- Tuning / accessoires (à vérifier)
+https://www.tuning.fr
+https://www.newtuning.fr
+https://customplus.fr
+https://francetuning.com
+https://www.mrbauto.fr
+https://dd-tuning.fr
+https://tuning4roues.com
+https://www.tuning-gt.com
+
+# --- Témoin négatif : annonce "hors Corse et outre-mer".
+# Doit sortir en "exclu". Si le robot le confirme, il se trompe.
+https://www.auto-doc.fr
