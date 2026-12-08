@@ -62,6 +62,8 @@ function tableau(titre, lignes, entetes) {
 }
 
 async function charger() {
+  document.getElementById('cartes').textContent = '';
+  document.getElementById('contenu').textContent = '';
   const r = await fetch(API + '/journal?select=quand,type,terme,territoire&order=quand.desc&limit=5000',
     { headers: { apikey: CLE, Authorization: 'Bearer ' + CLE } });
   if (!r.ok) {
@@ -100,6 +102,7 @@ async function charger() {
     'Relevé du ' + new Date().toLocaleString('fr-FR') + ' — ' + lignes.length + ' lignes de journal.';
 }
 charger();
+setInterval(charger, 60000); // la page se met à jour toute seule chaque minute
 </script>
 </body>
 </html>
