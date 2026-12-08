@@ -80,6 +80,13 @@ EXCLUSIONS = [
     r"pas de livraison (?:en |vers |dans les )?(?:dom|outre)",
     r"ne livrons pas (?:en |vers )?(?:dom|outre|hors)",
     r"livraison (?:en |uniquement en )?france m[eé]tropolitaine et corse",
+    # Les refus polis, relevés sur de vraies pages :
+    # « Nous ne proposons pas (encore) les livraisons dans les DOM-TOM »
+    # « Nous ne pouvons pas livrer les DOM-TOM directement »
+    r"ne proposons pas (?:encore )?(?:de |les |la )?livraisons?.{0,40}(?:dom|outre|localisation|etranger)",
+    r"ne pouvons pas livrer (?:en |les |vers )?(?:dom|outre)",
+    r"ne (?:livre|dessert) pas (?:encore )?(?:en |les |vers )?(?:dom|outre)",
+    r"(?:a l'exclusion|à l'exclusion) des? dr?om",
 ]
 
 # Facturation hors TVA pour l'outre-mer : 20 % d'ecart avant tout le reste

@@ -58,6 +58,12 @@ def surveille(boutique, sites):
         sites[hote] = Site(source)
     statut, html = sites[hote].get(source)
 
+    if statut == "robots":
+        # Le site interdit la lecture aux robots : ce n'est pas un
+        # changement, c'est structurel. Ces boutiques se vérifient à la
+        # main de temps en temps, elles sortent dans une liste à part.
+        return {"nom": boutique["nom"], "verdict": "inverifiable_robot",
+                "detail": source}
     if statut != "ok":
         return {
             "nom": boutique["nom"],
@@ -86,7 +92,14 @@ def surveille(boutique, sites):
                                 "sur la page source"))
     else:
         # La base dit « livre » : gare à une exclusion qui apparaît.
-        if a_exclusion:
+        if a_exclusion and a_positif:
+            # La page dit les deux à la fois : à relire par un humain,
+            # mais moins alarmant qu'une vraie exclusion.
+            ph = next(c["phrase"] for c in constats if c["statut"] == "exclu")
+            signaux.append(("contradiction",
+                            "la page confirme l'outre-mer ET contient « "
+                            + ph[:140] + " »"))
+        elif a_exclusion:
             ph = next(c["phrase"] for c in constats if c["statut"] == "exclu")
             signaux.append(("exclusion_apparue", "« " + ph[:160] + " »"))
         elif not a_positif:
@@ -127,15 +140,17 @@ def main():
     with open("surveillance.json", "w", encoding="utf-8") as f:
         json.dump(rapports, f, ensure_ascii=False, indent=1)
 
-    changements = [r for r in rapports if r["verdict"] not in ("ok", "sans_source")]
+    hors_robot = ("ok", "sans_source", "inverifiable_robot")
+    changements = [r for r in rapports if r["verdict"] not in hors_robot]
     tranquilles = sum(1 for r in rapports if r["verdict"] == "ok")
     sans_source = sum(1 for r in rapports if r["verdict"] == "sans_source")
+    inverifiables = [r for r in rapports if r["verdict"] == "inverifiable_robot"]
 
     print()
     print("=" * 70)
     print(f"SURVEILLANCE : {len(rapports)} boutiques relues — "
-          f"{tranquilles} inchangées, {sans_source} sans page source, "
-          f"{len(changements)} à regarder")
+          f"{tranquilles} inchangées, {len(inverifiables)} invérifiables par robot, "
+          f"{sans_source} sans page source, {len(changements)} à regarder")
     print("=" * 70)
     for r in changements:
         print()
@@ -144,6 +159,10 @@ def main():
         print(f"    source : {r.get('source', '')} (vérifiée le {r.get('verifie_le')})")
     if not changements:
         print("Rien à signaler : les pages sources disent toujours la même chose.")
+    if inverifiables:
+        print()
+        print("Invérifiables par robot (robots.txt) — à revoir à la main de temps en temps :")
+        print("  " + ", ".join(r["nom"] for r in inverifiables))
 
 
 if __name__ == "__main__":
