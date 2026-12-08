@@ -80,6 +80,8 @@ function fiche(b, terme, territoireId) {
   else if (st === 'exclu') titre.append(elt('span', 'Ne livre pas ' + nomZone, 'badge non'));
   else titre.append(elt('span', 'À vérifier · ' + nomZone, 'badge doute'));
   titre.append(elt('span', b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'badge type'));
+  if (b.hors_tva) titre.append(elt('span', 'facturé hors TVA', 'badge eco'));
+  if (b.sur_place) titre.append(elt('span', 'sur place', 'badge type'));
   if (b.partenaire_verifie) titre.append(elt('span', 'partenaire vérifié', 'badge'));
   art.append(titre);
 
