@@ -12,8 +12,10 @@ on:
           - "robot/candidats-auto.txt"
           - "robot/candidats-auto-locaux.txt"
           - "robot/candidats-auto-3.txt"
+          - "surveillance"
   schedule:
-    # Tous les lundis à 05h17 UTC (01h17 en Martinique)
+    # Tous les lundis à 05h17 UTC (01h17 en Martinique) : surveillance
+    # des boutiques déjà en base, pas de nouvelle inspection.
     - cron: "17 5 * * 1"
 
 jobs:
@@ -30,24 +32,26 @@ jobs:
       - name: Installer les dépendances
         run: pip install --quiet -r robot/requirements.txt
 
-      - name: Inspecter
+      - name: Inspecter ou surveiller
         env:
-          LISTE: ${{ inputs.liste || 'robot/candidats-auto.txt' }}
+          LISTE: ${{ inputs.liste || 'surveillance' }}
         run: |
-          echo "Liste : $LISTE"
-          python3 robot/inspecte.py "$LISTE" > resultats.json
-
-      - name: Résumé
-        run: python3 robot/resume.py resultats.json
-
-      - name: Rapport détaillé dans le journal
-        if: always()
-        run: python3 robot/resume.py resultats.json --detail
+          echo "Mode : $LISTE"
+          if [ "$LISTE" = "surveillance" ]; then
+            cd robot && python3 surveille.py
+          else
+            python3 robot/inspecte.py "$LISTE" > resultats.json
+            python3 robot/resume.py resultats.json
+            python3 robot/resume.py resultats.json --detail
+          fi
 
       - name: Déposer le rapport
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapport-inspection
-          path: resultats.json
+          path: |
+            resultats.json
+            robot/surveillance.json
           retention-days: 30
+          if-no-files-found: ignore
