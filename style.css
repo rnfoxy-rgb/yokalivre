@@ -3,7 +3,7 @@
    contient aucune en dur. Ne pas modifier pour changer l'aspect. */
 
 *{box-sizing:border-box}
-body{margin:0;padding:0;background:var(--page);color:var(--texte);
+body{margin:0;padding:0;background:linear-gradient(180deg,var(--page) 0%,var(--page-bas) 420px);background-attachment:fixed;min-height:100vh;color:var(--texte);
   font:17px/1.5 var(--police)}
 a{color:var(--lien);font-weight:600}
 
@@ -83,32 +83,10 @@ form.recherche{display:grid;gap:12px;grid-template-columns:1fr 170px}
 
 .regle{background:var(--fiche);border:1px solid var(--bordure);border-left:3px solid var(--bouton);
   border-radius:0 12px 12px 0;padding:11px 15px;color:var(--texte-doux);font-size:.86rem;margin:18px 0 0}
-#resume{font-weight:650;margin:20px 0 2px;min-height:1.4em}
+#resume{margin:0}
+.compte{margin:2px 0 0;color:var(--texte-doux);font-size:.88rem}
 
 /* ---------- Fiches ---------- */
-article{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:22px;margin:16px 0}
-article h2{margin:0;font-size:1.1rem;display:flex;gap:9px;align-items:baseline;flex-wrap:wrap}
-article h2 a{text-decoration:none}
-article h2 a:hover{text-decoration:underline}
-.badge{font-size:.72rem;font-weight:700;letter-spacing:.02em;padding:4px 10px;border-radius:999px;
-  background:var(--ok-fond);color:var(--ok-texte);border:1px solid var(--ok-bord)}
-.badge.doute{background:var(--doute-fond);color:var(--doute-texte);border-color:var(--doute-bord)}
-.badge.non{background:var(--non-fond);color:var(--non-texte);border-color:var(--non-bord)}
-.badge.type{background:transparent;color:var(--texte-doux);border-color:var(--bordure);font-weight:600}
-.badge.eco{background:var(--eco-fond);color:var(--ok-texte);border-color:var(--eco-bord)}
-.faits{display:grid;gap:4px 22px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  margin:14px 0 0;font-size:.9rem;color:var(--texte-doux)}
-.faits b{color:var(--texte);font-weight:600}
-.alerte{margin:12px 0 0;padding:10px 13px;border-radius:10px;font-size:.87rem;
-  background:var(--doute-fond);border:1px solid var(--doute-bord);color:var(--doute-texte)}
-.zones{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
-.zones span{font-size:.76rem;color:var(--texte-doux);border:1px solid var(--bordure);border-radius:7px;padding:3px 9px}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0 0;align-items:center}
-.actions a{display:inline-block;text-decoration:none;padding:10px 15px;border-radius:12px;
-  border:1px solid var(--bordure);font-size:.88rem;background:var(--carte);margin:0}
-.actions a.primaire{background:var(--bouton);border-color:var(--bouton);color:var(--bandeau-texte);font-weight:700}
-.actions a.primaire:hover{background:var(--bouton-survol)}
-.source{font-size:.78rem;color:var(--texte-doux);margin:12px 0 0}
 .note{font-size:.8rem;color:var(--texte-doux)}
 .accueil{padding:10px 2px 4px}
 .accueil h2{margin:0 0 6px;font-size:1.25rem}
@@ -121,3 +99,67 @@ article h2 a:hover{text-decoration:underline}
 .erreur{background:var(--non-fond);border:1px solid var(--non-bord);color:var(--non-texte);
   border-radius:12px;padding:15px;font-size:.92rem}
 footer{text-align:center;color:var(--texte-doux);font-size:.82rem;padding:0 20px 40px}
+
+
+/* ===== Fiches boutique : vignette, contenu, action ================= */
+article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;
+  align-items:center;background:var(--carte);border:1px solid var(--bordure);
+  border-radius:16px;padding:16px 18px;margin:12px 0;
+  box-shadow:0 1px 3px rgba(19,37,71,.05)}
+@media(max-width:780px){
+  article{grid-template-columns:auto minmax(0,1fr);row-gap:14px}
+  .bloc-action{grid-column:1 / -1}
+  .bloc-action .primaire{width:100%;justify-content:center}
+}
+
+.vignette{width:58px;height:58px;border-radius:13px;display:grid;place-items:center;
+  color:#fff;font:800 19px/1 var(--police);letter-spacing:-.02em;flex:none}
+
+.corps{min-width:0}
+article h2{margin:0;font-size:1.12rem;letter-spacing:-.01em}
+article h2 a{color:var(--texte);text-decoration:none}
+article h2 a:hover{text-decoration:underline}
+
+.pastilles{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 0}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.73rem;font-weight:700;
+  padding:4px 10px;border-radius:999px;background:var(--ok-fond);color:var(--ok-texte);
+  border:1px solid var(--ok-bord);white-space:nowrap}
+.badge svg{width:13px;height:13px;flex:none}
+.badge.doute{background:var(--doute-fond);color:var(--doute-texte);border-color:var(--doute-bord)}
+.badge.non{background:var(--non-fond);color:var(--non-texte);border-color:var(--non-bord)}
+.badge.type{background:transparent;color:var(--texte-doux);border-color:var(--bordure);font-weight:600}
+.badge.eco{background:var(--eco-fond);color:var(--eco-texte);border-color:var(--eco-bord)}
+
+.conditions{margin:9px 0 0;font-size:.88rem;color:var(--texte-doux);line-height:1.45}
+.ligne-source{margin:6px 0 0;font-size:.85rem}
+.source{display:inline-flex;align-items:center;gap:5px;color:var(--lien);text-decoration:none;
+  border-bottom:1px solid currentColor}
+.source:hover{opacity:.78}
+.source svg{width:13px;height:13px}
+.alerte{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;
+  border-radius:10px;font-size:.85rem;background:var(--doute-fond);
+  border:1px solid var(--doute-bord);color:var(--doute-texte)}
+.alerte svg{width:15px;height:15px;flex:none;margin-top:2px}
+
+.bloc-action{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.bloc-action .primaire{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  background:var(--bouton);color:var(--bouton-texte);border:1px solid var(--bouton);
+  border-radius:12px;padding:13px 20px;font-size:.92rem;font-weight:700;text-decoration:none}
+.bloc-action .primaire:hover{background:var(--bouton-survol)}
+.bloc-action .primaire svg{width:16px;height:16px}
+
+/* ===== Titre de la liste ========================================== */
+.titre-liste{display:flex;align-items:center;gap:11px;margin:26px 0 2px;
+  font-size:1.22rem;letter-spacing:-.01em}
+.titre-liste svg{width:25px;height:25px;color:var(--bouton);flex:none}
+
+
+/* ===== Champs avec icône ========================================== */
+.champ{position:relative;display:block}
+.champ .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;color:var(--texte-doux);pointer-events:none}
+.champ input{padding-left:46px;border-radius:14px}
+button.primaire{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+button.primaire .ic{width:18px;height:18px}
+.filtres label{display:flex;align-items:center;gap:6px}
+.filtres label .ic{width:16px;height:16px;color:var(--bouton)}

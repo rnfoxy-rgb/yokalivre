@@ -25,18 +25,18 @@
 
 <section>
   <form class="recherche" id="formulaire">
-    <input id="q" type="search" autocomplete="off"
-           placeholder="Ce que vous cherchez : plaquette de frein, échappement inox…">
-    <button class="primaire" id="chercher">Chercher</button>
+    <div class="champ"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off"
+           placeholder="Ce que vous cherchez : plaquette de frein, échappement inox…"></div>
+    <button class="primaire" id="chercher"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Chercher</button>
   </form>
 
   <div class="filtres">
     <div>
-      <label for="zone">Destination</label>
+      <label for="zone"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Destination</label>
       <select id="zone"></select>
     </div>
     <div>
-      <label for="categorie">Univers</label>
+      <label for="categorie"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13 6.6 8.2A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.2L19 13"/><path d="M3 13h18v5H3z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>Univers</label>
       <select id="categorie"><option value="">Tous les univers</option></select>
     </div>
     <label class="coche"><input type="checkbox" id="specialisees"> Boutiques spécialisées seulement</label>
@@ -48,7 +48,7 @@
   <p class="regle">Classement établi sur la livraison confirmée par une source,
      jamais sur une rémunération.</p>
 
-  <p id="resume"></p>
+  <div id="resume"></div>
   <div id="resultats"></div>
 </section>
 

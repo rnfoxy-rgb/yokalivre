@@ -42,7 +42,8 @@
   --pastille-active-texte: #0a2238;
 
   /* --- La page --------------------------------------------------- */
-  --page:             #f5f6fc;   /* fond général */
+  --page:             #f5f6fc;   /* haut du fond de page */
+  --page-bas:         #ece9fb;   /* bas du fond : dégradé léger */
   --carte:            #ffffff;   /* le grand bloc blanc */
   --fiche:            #f8f9fc;   /* fond d'une fiche boutique */
   --bordure:          #ded9ef;

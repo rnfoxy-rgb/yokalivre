@@ -68,170 +68,136 @@ function lienWeb(b, terme) {
   } catch { return null; }
 }
 
+/* ---------------------------------------------------------------
+   Icônes : des SVG au trait qui prennent la couleur du texte
+   autour d'eux (currentColor), donc ils suivent le thème.
+   --------------------------------------------------------------- */
+const ICONES = {
+  ok:        'M20 6 9 17l-5-5',
+  doute:     'M12 9v4 M12 17h.01 M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  non:       'M18 6 6 18 M6 6l12 12',
+  eco:       'M12 1v22 M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  delai:     'M12 6v6l4 2 M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
+  frais:     'M1 3h15v13H1z M16 8h4l3 3v5h-7z M5.5 18.5a2.5 2.5 0 1 0 0 .01 M18.5 18.5a2.5 2.5 0 1 0 0 .01',
+  surplace:  'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  source:    'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14 21 3',
+  fleche:    'M5 12h14 M12 5l7 7-7 7',
+  boutique:  'M3 9h18l-1.5-5h-15z M5 9v11h14V9 M9 20v-6h6v6'
+};
+
+function icone(nom, classe) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  if (classe) svg.setAttribute('class', classe);
+  for (const d of (ICONES[nom] || '').split(' M').map((x, i) => i ? 'M' + x : x)) {
+    if (!d.trim()) continue;
+    const p = document.createElementNS(svg.namespaceURI, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+  }
+  return svg;
+}
+
+/* Vignette d'une boutique : ses initiales sur un carré de couleur.
+   La teinte vient du nom, donc elle ne bouge jamais pour une même
+   boutique, et aucune requête n'est faite vers son site. */
+function vignette(nom) {
+  let somme = 0;
+  for (let i = 0; i < nom.length; i++) somme = (somme * 31 + nom.charCodeAt(i)) % 360;
+  const mots = nom.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
+  const lettres = (mots.length > 1 ? mots[0][0] + mots[1][0] : nom.slice(0, 2)).toUpperCase();
+  const d = elt('div', lettres, 'vignette');
+  d.style.background = `linear-gradient(145deg, hsl(${somme} 52% 42%), hsl(${(somme + 28) % 360} 56% 30%))`;
+  return d;
+}
+
 function fiche(b, terme, territoireId) {
   const st = statutVers(b, territoireId);
-  const art = elt('article');
-  const titre = elt('h2');
-  const lien = elt('a', b.nom); lien.href = b.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer';
-  titre.append(lien);
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
-  if (st === 'confirme') titre.append(elt('span', 'Livraison confirmée · ' + nomZone, 'badge'));
-  else if (st === 'declare') titre.append(elt('span', 'Déclarée par la boutique · ' + nomZone, 'badge doute'));
-  else if (st === 'exclu') titre.append(elt('span', 'Ne livre pas ' + nomZone, 'badge non'));
-  else titre.append(elt('span', 'À vérifier · ' + nomZone, 'badge doute'));
-  titre.append(elt('span', b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'badge type'));
-  if (b.hors_tva) titre.append(elt('span', 'facturé hors TVA', 'badge eco'));
-  if (b.sur_place) titre.append(elt('span', 'sur place', 'badge type'));
-  if (b.partenaire_verifie) titre.append(elt('span', 'partenaire vérifié', 'badge'));
-  art.append(titre);
+  const art = elt('article');
 
-  const faits = elt('div', '', 'faits');
-  const ajoute = (k, v) => { if (v && v !== '—') { const d = elt('div'); d.append(elt('b', k + ' : '), document.createTextNode(v)); faits.append(d); } };
-  ajoute('Frais de port', b.frais);
-  ajoute('Gratuit dès', b.gratuit_des);
-  ajoute('Délai', b.delai);
-  ajoute('Transporteur', b.transporteur);
-  ajoute('Octroi de mer / TVA', b.taxes);
-  ajoute('Pays d’expédition', b.pays);
-  art.append(faits);
+  // ---- colonne 1 : la vignette
+  art.append(vignette(b.nom));
 
-  if (b.avertissement) art.append(elt('p', '⚠ ' + b.avertissement, 'alerte'));
+  // ---- colonne 2 : qui, quel statut, pourquoi
+  const corps = elt('div', '', 'corps');
+  const titre = elt('h2');
+  const lien = elt('a', b.nom);
+  lien.href = b.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer';
+  titre.append(lien);
+  corps.append(titre);
 
-  const zones = elt('div', '', 'zones');
-  const conf = b.livraisons.filter(l => l.statut === 'confirme')
-    .map(l => (TERRITOIRES.find(t => t.id === l.territoire_id) || {}).nom).filter(Boolean);
-  zones.append(elt('span', conf.length ? 'Confirmé : ' + conf.join(', ') : 'Aucun territoire confirmé par une source'));
-  art.append(zones);
+  const pastilles = elt('div', '', 'pastilles');
+  const pastille = (texte, classe, ic) => {
+    const s = elt('span', '', 'badge' + (classe ? ' ' + classe : ''));
+    if (ic) s.append(icone(ic));
+    s.append(document.createTextNode(texte));
+    pastilles.append(s);
+  };
+  if (st === 'confirme') pastille('Livraison confirmée', '', 'ok');
+  else if (st === 'declare') pastille('Déclarée par la boutique', 'doute', 'doute');
+  else if (st === 'exclu') pastille('Ne livre pas ' + nomZone, 'non', 'non');
+  else pastille('À vérifier', 'doute', 'doute');
+  pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
+  if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'eco');
+  if (b.sur_place) pastille('sur place', 'type', 'surplace');
+  if (b.partenaire_verifie) pastille('partenaire vérifié', '');
+  corps.append(pastilles);
 
-  const actions = elt('div', '', 'actions');
+  // La phrase qui explique, puis le lien vers la preuve
+  const quoi = [];
+  if (b.delai) quoi.push('Délai : ' + b.delai);
+  if (b.frais) quoi.push('Frais de port : ' + b.frais);
+  if (b.gratuit_des) quoi.push('Gratuit dès ' + b.gratuit_des);
+  if (b.transporteur) quoi.push('Transporteur : ' + b.transporteur);
+  if (b.taxes) quoi.push(b.taxes);
+  if (quoi.length) corps.append(elt('p', quoi.join(' · '), 'conditions'));
+
+  if (b.source) {
+    const s = elt('a', '', 'source');
+    s.href = b.source; s.target = '_blank'; s.rel = 'noopener noreferrer';
+    s.append(document.createTextNode('Voir la source'), icone('source'));
+    const ligne = elt('p', '', 'ligne-source');
+    ligne.append(s);
+    if (b.verifie_le) {
+      ligne.append(elt('span', ' lue le ' + b.verifie_le.split('-').reverse().join('/'), 'note'));
+    }
+    corps.append(ligne);
+  }
+
+  if (b.avertissement) {
+    const a = elt('p', '', 'alerte');
+    a.append(icone('doute'), document.createTextNode(b.avertissement));
+    corps.append(a);
+  }
+  art.append(corps);
+
+  // ---- colonne 3 : l'action
   const mot = terme.trim() || 'produit';
   const interne = lienRecherche(b, mot);
+  const bloc = elt('div', '', 'bloc-action');
+  const a = elt('a', '', 'primaire');
+  a.target = '_blank'; a.rel = 'noopener noreferrer';
   if (interne) {
-    const a = elt('a', 'Chercher « ' + mot + ' » sur cette boutique', 'primaire');
-    a.href = interne; a.target = '_blank'; a.rel = 'noopener noreferrer'; actions.append(a);
+    a.href = interne;
+    a.append(document.createTextNode('Chercher sur cette boutique'), icone('fleche'));
   } else {
-    const w = lienWeb(b, mot);
-    if (w) {
-      const a = elt('a', 'Chercher « ' + mot + ' » sur ce site', 'primaire');
-      a.href = w; a.target = '_blank'; a.rel = 'noopener noreferrer'; actions.append(a);
-      actions.append(elt('span', 'via Google', 'note'));
-    }
+    a.href = lienWeb(b, mot) || b.url;
+    a.append(document.createTextNode('Chercher sur ce site'), icone('fleche'));
   }
-  if (b.source) {
-    const s = elt('a', 'Voir sa page de livraison'); s.href = b.source;
-    s.target = '_blank'; s.rel = 'noopener noreferrer'; actions.append(s);
-  }
-  if (b.verifie_le) actions.append(elt('span', 'vérifié le ' + b.verifie_le.split('-').reverse().join('/'), 'note'));
-  art.append(actions);
+  bloc.append(a);
+  if (!interne) bloc.append(elt('span', 'via Google', 'note'));
+  art.append(bloc);
+
   return art;
 }
 
-/* ---------------------------------------------------------------
-   Le globe et les territoires en orbite.
-   Chaque territoire est un bouton posé autour de la Terre, relié
-   au globe par une route aérienne animée. Reprise du prototype.
-   --------------------------------------------------------------- */
-const orbite = document.getElementById('orbit');
-
-/* Chaque territoire a un cap, en degrés depuis le haut du globe.
-   Négatif à gauche (Atlantique, Caraïbes), positif à droite
-   (océan Indien, Pacifique) — comme sur une carte. Les positions
-   sont recalculées à chaque redimensionnement, donc le dessin
-   tient quelle que soit la taille du globe. */
-const CAPS = {
-  7: 0,      // Saint-Pierre-et-Miquelon, plein nord
-  5: -42,    // Saint-Martin
-  1: -72,    // Guadeloupe
-  0: -100,   // Martinique
-  2: -128,   // Guyane
-  6: -156,   // Saint-Barthélemy
-  10: 42,    // Wallis-et-Futuna
-  3: 72,     // La Réunion
-  4: 100,    // Mayotte
-  9: 128,    // Nouvelle-Calédonie
-  8: 156     // Polynésie française
-};
-let routes = null;
-
-function monterOrbite() {
-  if (!orbite) return;
-  routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  routes.id = 'routes';
-  routes.setAttribute('aria-hidden', 'true');
-  orbite.append(routes);
-
-  TERRITOIRES.forEach(t => {
-    const b = elt('button', t.nom);
-    b.type = 'button';
-    b.onclick = () => { zone.value = String(t.id); afficher(); };
-    orbite.append(b);
-  });
-
-  new ResizeObserver(tracerRoutes).observe(orbite);
-  window.addEventListener('resize', tracerRoutes);
-  tracerRoutes();
-}
-
-function tracerRoutes() {
-  if (!routes || !orbite) return;
-  const cadre = orbite.getBoundingClientRect();
-  const image = orbite.querySelector('img');
-  if (!cadre.width || !image) return;
-  const cx0 = cadre.width / 2, cy0 = cadre.height / 2;
-  const rayonGlobe = image.getBoundingClientRect().width / 2;
-  const rayon = rayonGlobe * 0.68;
-  const choisi = Number(zone.value);
-
-  // Rayons de l'ellipse où se posent les étiquettes : large
-  // horizontalement (les noms sont longs), serré verticalement.
-  // L'ellipse suit le globe : les étiquettes restent à sa portée au
-  // lieu de s'écarter vers les bords de la colonne. Bornée par le
-  // cadre pour qu'aucune étiquette ne sorte.
-  const large = Math.min(cadre.width / 2 - 62, rayonGlobe * 2.25);
-  const haut = Math.min(cadre.height / 2 - 14, rayonGlobe * 1.6);
-
-  routes.replaceChildren();
-
-  orbite.querySelectorAll('button').forEach((bouton, i) => {
-    const terr = TERRITOIRES[i];
-    const cap = (terr && CAPS[terr.id] !== undefined) ? CAPS[terr.id] : (i * 360 / 11);
-    const a = (cap - 90) * Math.PI / 180;        // 0° = haut
-    bouton.style.left = (50 + Math.cos(a) * large / (cadre.width / 2) * 50) + '%';
-    bouton.style.top = (50 + Math.sin(a) * haut / (cadre.height / 2) * 50) + '%';
-    const actif = terr && terr.id === choisi;
-    bouton.setAttribute('aria-pressed', String(actif));
-
-    const r = bouton.getBoundingClientRect();
-    const dx = r.left + r.width / 2 - cadre.left - cx0;
-    const dy = r.top + r.height / 2 - cadre.top - cy0;
-    const d = Math.hypot(dx, dy);
-    if (!d) return;
-    const u = dx / d, v = dy / d;
-    const fin = d - Math.min(r.width / 2 / Math.abs(u || 1e-6), r.height / 2 / Math.abs(v || 1e-6)) - 6;
-    const debut = Math.min(rayon, fin - 38);
-    if (!(fin > debut)) return;
-    const milieu = (debut + fin) / 2, courbe = Math.min(32, (fin - debut) * 0.24);
-    const x = cx0 + fin * u, y = cy0 + fin * v;
-    const qx = cx0 + milieu * u - v * courbe, qy = cy0 + milieu * v + u * courbe;
-    const chemin = `M ${cx0 + debut * u} ${cy0 + debut * v} Q ${qx} ${qy} ${x} ${y}`;
-    const couleur = actif ? '#ffce71' : '#9ffaf2';
-
-    const forme = (type, attrs) => {
-      const e = document.createElementNS(routes.namespaceURI, type);
-      for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, val);
-      routes.append(e);
-    };
-    forme('path', { d: chemin, fill: 'none', stroke: '#081329', 'stroke-width': 4, opacity: .55 });
-    forme('path', { d: chemin, fill: 'none', stroke: couleur, 'stroke-width': actif ? 3 : 2,
-                    'stroke-dasharray': '9 6', class: 'flow' });
-    forme('circle', { cx: cx0 + debut * u, cy: cy0 + debut * v, r: 3, fill: couleur });
-    forme('path', { d: 'M0 0 L-12 -5 L-10 0 L-12 5 Z', fill: couleur,
-                    transform: `translate(${x} ${y}) rotate(${Math.atan2(y - qy, x - qx) * 180 / Math.PI})` });
-  });
-}
-
-/* Page d'accueil : tant que rien n'est demandé, on n'affiche pas la
-   liste entière. On dit ce que contient la base et on invite à chercher. */
 function accueil(territoireId) {
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const versIci = BOUTIQUES.filter(b => statutVers(b, territoireId) === 'confirme').length;
@@ -281,9 +247,15 @@ function afficher() {
 
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const confirmees = liste.filter(x => statutVers(x.b, territoireId) === 'confirme').length;
-  resume.textContent = liste.length
-    ? `${liste.length} boutique${liste.length > 1 ? 's' : ''} pour « ${terme || 'tous les univers'} » vers ${nomZone} · ${confirmees} confirmée${confirmees > 1 ? 's' : ''} par source`
-    : '';
+  resume.replaceChildren();
+  if (liste.length) {
+    const h = elt('h2', '', 'titre-liste');
+    h.append(icone('boutique'), document.createTextNode('Boutiques qui livrent vers ' + nomZone));
+    resume.append(h);
+    const n = liste.length, c = confirmees;
+    resume.append(elt('p', `${n} boutique${n > 1 ? 's' : ''} pour « ${terme || 'tous les univers'} »`
+      + ` · ${c} confirmée${c > 1 ? 's' : ''} par une source`, 'compte'));
+  }
 
   resultats.replaceChildren();
   if (!liste.length) {
