@@ -1,0 +1,19 @@
+# Yokalivré — fournée 4 (08/12) : univers AUTOMOBILE.
+# Outillage d'atelier, voitures anciennes/restauration, généralistes
+# pas encore passés au robot. Une URL par ligne.
+
+# --- Outillage et équipement d'atelier
+https://www.bricozor.com
+https://drivista-shop.fr
+https://www.misterworker.com
+
+# --- Restauration / voitures de collection
+https://www.mecatechnic.com
+
+# --- Généralistes de la pièce
+https://www.motordoctor.fr
+https://www.piecesauto.fr
+https://www.piecesetpneus.com
+https://www.webdealauto.com
+https://www.123piecesderechange.fr
+https://www.avatacar.com
