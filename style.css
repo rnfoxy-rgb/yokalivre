@@ -372,3 +372,5 @@ section:has(.accueil) .regle{display:none}
 .avis-terr input{width:auto;accent-color:#14648F}
 .dlg-avis{max-height:90vh;overflow-y:auto}
 footer a{color:inherit;font-weight:600}
+.dlg-avis .avis-notes label{border:0;padding:0;display:block}
+.dlg-avis textarea,.dlg-avis input{font:inherit}
