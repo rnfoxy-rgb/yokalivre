@@ -260,7 +260,9 @@ function accueil(territoireId) {
 
   const chiffres = elt('div', '', 'chiffres');
   const bloc3 = (n, l) => { const d = elt('div'); d.append(elt('b', String(n)), elt('span', l)); return d; };
-  chiffres.append(bloc3(versIci, 'boutiques confirmées ' + versTxt(nomZone)));
+  chiffres.append(territoireId === null
+    ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques confirmées quelque part')
+    : bloc3(versIci, 'boutiques confirmées ' + versTxt(nomZone)));
   chiffres.append(bloc3(BOUTIQUES.length, 'boutiques dans l’annuaire'));
   chiffres.append(bloc3(TERRITOIRES.length, 'territoires couverts'));
   bloc.append(chiffres);
