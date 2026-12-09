@@ -321,7 +321,7 @@ section:has(.accueil) .regle{display:none}
   .chiffres .vers{display:none}
   .essai .piste{display:none}
   /* formulaire téléphone : « Livré à » d'abord, puis pays et univers côte à côte */
-  .filtres .trajet{display:contents}
+  .filtres .trajet{display:contents !important}
   .filtres .trajet>.fleche{display:none}
   .filtres .trajet>div:last-child{order:1;flex:1 1 100%}
   .filtres .trajet>div:first-child{order:2;flex:1 1 calc(50% - 6px)}
