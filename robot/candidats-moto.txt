@@ -1,0 +1,12 @@
+# Yokalivré — fournée 1 moto (09/12) : univers MOTO / SCOOTER.
+# Pièces détachées, équipement motard, accessoires, pneus moto. Une URL par ligne.
+# Le robot lit, il ne conclut pas : chaque verdict sera revu à la main.
+https://www.dafy-moto.com
+https://www.motoblouz.com
+https://www.moto-station.com
+https://www.motovision.fr
+https://www.equip-moto.com
+https://www.louis.fr
+https://www.la-becanerie.com
+https://www.martimotos.com
+https://www.bihr.fr
