@@ -401,14 +401,14 @@ function fiche(b, terme, territoireId) {
 const REEXPEDITEURS = [
   { nom: 'ColisExpat', image: 'pub-colisexpat.webp', url: 'https://www.colisexpat.com/', texte: 'Reçoit vos achats en Europe et vous les renvoie en outre-mer.' },
   { nom: 'Easy Delivery', image: 'pub-easydelivery.webp', url: 'https://www.easy-delivery.com/', texte: 'Réexpédition depuis la France vers la Martinique, la Guadeloupe, la Réunion…' },
-  { nom: 'MyUS', image: 'pub-myus.webp', url: 'https://www.myus.com/', texte: 'Une adresse aux États-Unis pour acheter là-bas, puis envoi vers chez vous.' },
+  { nom: 'MyUS', image: 'pub-myus.webp', url: 'https://www.myus.com/', texte: 'Une adresse aux États-Unis pour acheter là-bas, puis envoi vers chez nous.' },
 ];
 function encartPub() {
   const bloc = elt('aside', '', 'pub');
   bloc.setAttribute('aria-label', 'Publicité');
   const tete = elt('div', '', 'pub-tete');
   tete.append(elt('span', 'Publicité', 'pub-etiquette'),
-    elt('strong', 'Une boutique ne livre pas chez vous ? Passez par un réexpéditeur'));
+    elt('strong', 'Une boutique ne livre pas chez nous ? Passez par un réexpéditeur'));
   bloc.append(tete);
   const liste = elt('div', '', 'pub-liste');
   for (const r of REEXPEDITEURS) {
@@ -537,7 +537,7 @@ function accueil(territoireId) {
   resultats.replaceChildren();
 
   const bloc = elt('div', '', 'accueil');
-  bloc.append(elt('h2', 'Trouvez les boutiques qui livrent chez vous'));
+  { const h = elt('h2', 'Trouvez les boutiques qui livrent '); h.append(elt('span', 'chez nous', 'chez-nous')); bloc.append(h); }
   bloc.append(elt('p', 'Cherchez un article et choisissez votre destination. '
     + 'Consultez ensuite les conditions de livraison sur chaque fiche.'));
 
