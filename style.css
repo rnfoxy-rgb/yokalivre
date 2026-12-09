@@ -3,9 +3,16 @@
    contient aucune en dur. Ne pas modifier pour changer l'aspect. */
 
 *{box-sizing:border-box}
-body{margin:0;padding:0;background:linear-gradient(180deg,var(--page) 0%,var(--page-bas) 420px);background-attachment:fixed;min-height:100vh;color:var(--texte);
+body{margin:0;padding:0;min-height:100vh;color:var(--texte);
+  /* Fond d'écran : la photo reste en place quand on défile, voilée de
+     la couleur de la page pour que le texte et la carte restent lisibles. */
+  background:linear-gradient(180deg,color-mix(in srgb,var(--page) 40%,transparent) 0%,color-mix(in srgb,var(--page-bas) 55%,transparent) 100%),
+             url(fond.webp) center bottom/100% auto no-repeat fixed var(--page-bas);
+
   font:17px/1.5 var(--police)}
 a{color:var(--lien);font-weight:600}
+
+@media(max-width:860px){body{background-attachment:scroll}}
 
 /* ---------- Bandeau ---------- */
 header{background:radial-gradient(ellipse at 52% 58%,var(--bandeau-centre) 0%,var(--bandeau-milieu) 48%,var(--bandeau-bord) 100%);
