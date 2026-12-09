@@ -106,79 +106,23 @@ const CAPS = {
 let routes = null;
 
 function monterOrbite() {
-  if (!orbite) return;
-  routes = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  routes.id = 'routes';
-  routes.setAttribute('aria-hidden', 'true');
-  orbite.append(routes);
-
+  const liste = document.getElementById('territoires');
+  if (!liste) return;
   TERRITOIRES.forEach(t => {
     const b = elt('button', t.nom);
     b.type = 'button';
     b.onclick = () => { zone.value = String(t.id); afficher(); };
-    orbite.append(b);
+    liste.append(b);
   });
-
-  new ResizeObserver(tracerRoutes).observe(orbite);
-  window.addEventListener('resize', tracerRoutes);
   tracerRoutes();
 }
 
+// Met en évidence la pastille du territoire choisi.
 function tracerRoutes() {
-  if (!routes || !orbite) return;
-  const cadre = orbite.getBoundingClientRect();
-  const image = orbite.querySelector('img');
-  if (!cadre.width || !image) return;
-  const cx0 = cadre.width / 2, cy0 = cadre.height / 2;
-  const rayonGlobe = image.getBoundingClientRect().width / 2;
-  const rayon = rayonGlobe * 0.68;
   const choisi = Number(zone.value);
-
-  // Rayons de l'ellipse où se posent les étiquettes : large
-  // horizontalement (les noms sont longs), serré verticalement.
-  // L'ellipse suit le globe : les étiquettes restent à sa portée au
-  // lieu de s'écarter vers les bords de la colonne. Bornée par le
-  // cadre pour qu'aucune étiquette ne sorte.
-  const large = Math.min(cadre.width / 2 - 62, rayonGlobe * 2.25);
-  const haut = Math.min(cadre.height / 2 - 14, rayonGlobe * 1.6);
-
-  routes.replaceChildren();
-
-  orbite.querySelectorAll('button').forEach((bouton, i) => {
+  document.querySelectorAll('#territoires button').forEach((bouton, i) => {
     const terr = TERRITOIRES[i];
-    const cap = (terr && CAPS[terr.id] !== undefined) ? CAPS[terr.id] : (i * 360 / 11);
-    const a = (cap - 90) * Math.PI / 180;        // 0° = haut
-    bouton.style.left = (50 + Math.cos(a) * large / (cadre.width / 2) * 50) + '%';
-    bouton.style.top = (50 + Math.sin(a) * haut / (cadre.height / 2) * 50) + '%';
-    const actif = terr && terr.id === choisi;
-    bouton.setAttribute('aria-pressed', String(actif));
-
-    const r = bouton.getBoundingClientRect();
-    const dx = r.left + r.width / 2 - cadre.left - cx0;
-    const dy = r.top + r.height / 2 - cadre.top - cy0;
-    const d = Math.hypot(dx, dy);
-    if (!d) return;
-    const u = dx / d, v = dy / d;
-    const fin = d - Math.min(r.width / 2 / Math.abs(u || 1e-6), r.height / 2 / Math.abs(v || 1e-6)) - 6;
-    const debut = Math.min(rayon, fin - 38);
-    if (!(fin > debut)) return;
-    const milieu = (debut + fin) / 2, courbe = Math.min(32, (fin - debut) * 0.24);
-    const x = cx0 + fin * u, y = cy0 + fin * v;
-    const qx = cx0 + milieu * u - v * courbe, qy = cy0 + milieu * v + u * courbe;
-    const chemin = `M ${cx0 + debut * u} ${cy0 + debut * v} Q ${qx} ${qy} ${x} ${y}`;
-    const couleur = actif ? '#ffce71' : '#9ffaf2';
-
-    const forme = (type, attrs) => {
-      const e = document.createElementNS(routes.namespaceURI, type);
-      for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, val);
-      routes.append(e);
-    };
-    forme('path', { d: chemin, fill: 'none', stroke: '#081329', 'stroke-width': 4, opacity: .55 });
-    forme('path', { d: chemin, fill: 'none', stroke: couleur, 'stroke-width': actif ? 3 : 2,
-                    'stroke-dasharray': '9 6', class: 'flow' });
-    forme('circle', { cx: cx0 + debut * u, cy: cy0 + debut * v, r: 3, fill: couleur });
-    forme('path', { d: 'M0 0 L-12 -5 L-10 0 L-12 5 Z', fill: couleur,
-                    transform: `translate(${x} ${y}) rotate(${Math.atan2(y - qy, x - qx) * 180 / Math.PI})` });
+    bouton.setAttribute('aria-pressed', String(!!terr && terr.id === choisi));
   });
 }
 
