@@ -131,7 +131,6 @@ function horsSujet(b, terme) {
   // Les vraies places de marché (Amazon, eBay) vendent de tout
   if (/\bmarketplace\b/.test(propre(b.mots_cles || ''))) return false;
   const cats = univers(mots);
-  for (const k of [...cats.keys()]) for (const e of (EXCLUSIF[k] || [])) cats.set(e, 1);
   if (!cats.size || (b.categories || []).some(c => cats.has(c))) return false;
   const corpus = propre(b.nom + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
