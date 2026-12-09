@@ -666,7 +666,9 @@ function afficher() {
     const om = estOutreMer(x.b) && st !== 'exclu' ? 3 : 0;
     return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + om + x.score + bonusAvis(x.b);
   };
-  liste.sort((a, b) => (a.doute - b.doute) || rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
+  // Ordre : celles qui livrent d'abord (pertinentes, puis « pas sûr »), celles qui ne livrent pas tout en bas
+  const nonLivre = x => statutVers(x.b, territoireId) === 'exclu' ? 1 : 0;
+  liste.sort((a, b) => (nonLivre(a) - nonLivre(b)) || (a.doute - b.doute) || rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
 
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const confirmees = liste.filter(x => statutVers(x.b, territoireId) === 'confirme').length;
@@ -703,7 +705,7 @@ function afficher() {
   }
   let sepose = false;
   for (const x of liste) {
-    if (x.doute && !sepose) {
+    if (x.doute && !sepose && !nonLivre(x)) {
       sepose = true;
       resultats.append(elt('p', 'Pas sûr qu’elles aient cet article : leur catalogue ne le cite pas. À vérifier sur leur site.', 'compte'));
     }
