@@ -412,27 +412,17 @@ function fiche(b, terme, territoireId) {
   art.append(corps);
 
   // ---- colonne 3 : l'action
-  // Sans mot tapé (on parcourt un univers), pas de recherche à faire : on ouvre la boutique
+  // Le bouton ouvre toujours la page d'accueil de la boutique (contrôlée chaque
+  // jour par le robot) : plus de page Google ni de recherche interne qui casse.
   const sansMot = !terme.trim();
-  const mot = terme.trim();
-  const interne = sansMot ? null : lienRecherche(b, mot);
   const bloc = elt('div', '', 'bloc-action');
   const a = elt('a', '', 'primaire');
   a.target = '_blank'; a.rel = 'noopener noreferrer';
-  if (interne) {
-    a.href = interne;
-    a.append(document.createTextNode('Chercher sur cette boutique'), icone('fleche'));
-  } else if (sansMot) {
-    a.href = b.url;
-    a.append(document.createTextNode('Voir la boutique'), icone('fleche'));
-  } else {
-    a.href = lienWeb(b, mot) || b.url;
-    a.append(document.createTextNode('Chercher sur ce site'), icone('fleche'));
-  }
+  a.href = b.url;
+  a.append(document.createTextNode('Voir la boutique'), icone('fleche'));
   suivreClic(a, b, sansMot ? 'fiche' : 'recherche');
   bloc.append(a);
   bloc.append(boutonAvis(b));
-  if (!interne && !sansMot) bloc.append(elt('span', 'via Google', 'note'));
   art.append(bloc);
 
   return art;
