@@ -51,6 +51,7 @@ header p{color:var(--bandeau-second);margin:6px 0 0;max-width:520px;font-size:.8
 /* ---------- Bandeau illustré et pastilles de territoires ---------- */
 #orbit{position:relative;width:100%;margin:0}
 #orbit img{display:block;width:100%;height:auto}
+@media(max-width:860px){#orbit{max-width:520px;margin:0 auto}}
 /* Apparition en fondu du bandeau et de l'avion. Les déplacements de
    l'avion entre les îles sont dans app.js (vol de l'avion). */
 @keyframes apparition{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
