@@ -137,12 +137,16 @@ def disperse(gardes, univers):
 
 class Base:
     def __init__(self, cle):
-        self.h = {"apikey": cle, "Authorization": "Bearer " + cle,
-                  "Content-Type": "application/json"}
+        # Les nouvelles clés secrètes (sb_secret_…) passent par l'en-tête apikey
+        # seul ; seules les anciennes clés JWT vont aussi dans Authorization.
+        self.h = {"apikey": cle, "Content-Type": "application/json"}
+        if not cle.startswith("sb_"):
+            self.h["Authorization"] = "Bearer " + cle
 
     def get(self, table, **params):
         r = requests.get(f"{SUPABASE}/rest/v1/{table}", params=params, headers=self.h, timeout=25)
-        r.raise_for_status()
+        if r.status_code >= 400:
+            raise RuntimeError(f"{table}: {r.status_code} {r.text[:300]}")
         return r.json()
 
     def post(self, table, donnees, rendre=True):
