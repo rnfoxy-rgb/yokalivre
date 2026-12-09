@@ -408,7 +408,7 @@ function encartPub() {
   bloc.setAttribute('aria-label', 'Publicité');
   const tete = elt('div', '', 'pub-tete');
   tete.append(elt('span', 'Publicité', 'pub-etiquette'),
-    elt('strong', 'Une boutique ne livre pas chez nous ? Passez par un réexpéditeur'));
+    elt('strong', 'Malgré tout le soin apporté, il se peut qu’une boutique ne livre pas chez nous. Dans ce cas, voici une liste de (partenaires) pour faire expédier vos achats.'));
   bloc.append(tete);
   const liste = elt('div', '', 'pub-liste');
   for (const r of REEXPEDITEURS) {
