@@ -226,6 +226,7 @@ function fiche(b, terme, territoireId) {
   const titre = elt('h2');
   const lien = elt('a', b.nom);
   lien.href = b.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer';
+  suivreClic(lien, b, 'fiche');
   titre.append(lien);
   corps.append(titre);
 
@@ -262,6 +263,7 @@ function fiche(b, terme, territoireId) {
   if (b.source) {
     const s = elt('a', '', 'source');
     s.href = b.source; s.target = '_blank'; s.rel = 'noopener noreferrer';
+    suivreClic(s, b, 'source');
     s.append(document.createTextNode('Voir la source'), icone('source-verifiee'));
     const ligne = elt('p', '', 'ligne-source');
     ligne.append(s);
@@ -291,6 +293,7 @@ function fiche(b, terme, territoireId) {
     a.href = lienWeb(b, mot) || b.url;
     a.append(document.createTextNode('Chercher sur ce site'), icone('fleche'));
   }
+  suivreClic(a, b, 'recherche');
   bloc.append(a);
   if (!interne) bloc.append(elt('span', 'via Google', 'note'));
   art.append(bloc);
@@ -338,12 +341,23 @@ function journal(type, terme) {
       method: 'POST',
       headers: { apikey: CLE, Authorization: 'Bearer ' + CLE,
                  'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      keepalive: true,
       body: JSON.stringify({
         type, terme: terme || null,
         territoire: zone.selectedOptions[0] ? zone.selectedOptions[0].textContent : null,
       }),
     }).catch(() => {});
   } catch (e) { /* le journal ne doit jamais gêner la recherche */ }
+}
+
+// Compte les clics qui partent vers une boutique (nom + nature du lien), pour
+// pouvoir dire à chaque boutique combien de visiteurs on lui a envoyés.
+// Même règle que le reste du journal : anonyme, et les visites de l'éditeur
+// ne comptent pas. Le clic du milieu (nouvel onglet) est compté aussi.
+function suivreClic(lien, b, nature) {
+  const f = () => journal('clic', b.nom + ' · ' + nature);
+  lien.addEventListener('click', f);
+  lien.addEventListener('auxclick', f);
 }
 
 function afficher() {
