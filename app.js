@@ -47,8 +47,50 @@ function statutVers(b, territoireId) {
   return l ? l.statut : 'inconnu';
 }
 
+/* Tolérance aux fautes de frappe : un mot inconnu (« trotinette ») est
+   rapproché du mot connu le plus proche (« trottinette »), à une ou deux
+   lettres près. Le vocabulaire = lexique des univers + mots des boutiques. */
+let VOCAB = null;
+const CORRIGES = new Map();
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cour = [i];
+    let min = i;
+    for (let j = 1; j <= b.length; j++) {
+      cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cour[j] < min) min = cour[j];
+    }
+    if (min > max) return max + 1;
+    prec = cour;
+  }
+  return prec[b.length];
+}
+function corrige(mot) {
+  if (mot.length < 5) return mot;
+  if (!VOCAB) {
+    VOCAB = new Set();
+    for (const [, set] of LEX) for (const m of set) VOCAB.add(m);
+    for (const b of BOUTIQUES) {
+      for (const m of propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || '')).split(' ')) if (m.length > 2) VOCAB.add(m);
+    }
+  }
+  if (VOCAB.has(mot) || VOCAB.has(mot.replace(/s$/, '')) || VOCAB.has(mot.replace(/x$/, ''))) return mot;
+  if (CORRIGES.has(mot)) return CORRIGES.get(mot);
+  const max = mot.length >= 9 ? 2 : 1;
+  let meilleur = mot, d0 = max + 1;
+  for (const m of VOCAB) {
+    if (m.length < 4 || m[0] !== mot[0]) continue;
+    const d = distance(mot, m, max);
+    if (d < d0) { d0 = d; meilleur = m; }
+  }
+  CORRIGES.set(mot, meilleur);
+  return meilleur;
+}
+
 function pertinence(b, terme) {
-  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x));
+  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
   if (!mots.length) return 1;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
