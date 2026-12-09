@@ -498,7 +498,7 @@ function ouvrirProposition() {
     <label class="avis-champ">Nom du site ou du service
       <input type="text" name="nom" required maxlength="120"></label>
     <label class="avis-champ">Adresse du site (https://…)
-      <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
+      <input type="text" inputmode="url" name="url" required maxlength="300" value="https://" autocomplete="url" spellcheck="false"></label>
     <label class="avis-champ">Pays d’où il expédie (facultatif)
       <input type="text" name="pays" maxlength="80" list="liste-pays" placeholder="Choisissez ou écrivez un pays (ex. : Allemagne)"></label>
     <datalist id="liste-pays"></datalist>
@@ -508,7 +508,7 @@ function ouvrirProposition() {
       <input type="text" name="mots" required maxlength="400" placeholder="ex. : voitures RC, Traxxas, pièces détachées, batteries LiPo"></label>
     <p class="avis-note">Les mots-clés servent à ranger le site dans le bon univers. Les mots comme « pas cher » ou « promo » ne sont pas pris en compte.</p>
     <label class="avis-champ">Page de ses conditions de livraison (facultatif, accélère la vérification)
-      <input type="url" name="source" maxlength="400" placeholder="https://… (page livraison, expédition ou CGV)"></label>
+      <input type="text" inputmode="url" name="source" maxlength="400" value="https://" spellcheck="false"></label>
     <label class="avis-champ">Votre e-mail, pour vous répondre
       <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
     <label class="avis-champ">Message (facultatif)
@@ -533,14 +533,27 @@ function ouvrirProposition() {
     if (d.get('site')) { dlg.close(); return; }
     const dests = d.getAll('terr').concat(String(d.get('autre') || '').trim() ? [String(d.get('autre')).trim()] : []);
     if (!dests.length) { etat.textContent = 'Choisissez au moins une destination.'; zt.scrollIntoView({ block: 'center' }); return; }
+    // Les champs d'adresse sont pré-remplis avec « https:// » : on accepte qu'on colle
+    // une adresse complète par-dessus, qu'on efface le préfixe, ou qu'on n'écrive rien.
+    const adresse = v => {
+      let a = String(v || '').trim().replace(/\s+/g, '');
+      a = a.replace(/^(https?:\/\/)+(?=https?:\/\/)/i, '');
+      if (/^https?:\/\/?$/i.test(a) || !a) return '';
+      if (!/^https?:\/\//i.test(a)) a = 'https://' + a.replace(/^\/+/, '');
+      return /^https?:\/\/[^\/\s]+\.[^\/\s]{2,}/i.test(a) ? a : null;
+    };
+    const url = adresse(d.get('url'));
+    if (!url) { etat.textContent = 'Indiquez l’adresse du site, par exemple https://www.maboutique.fr'; f.querySelector('[name=url]').focus(); return; }
+    const sourceNette = adresse(d.get('source'));
+    if (sourceNette === null) { etat.textContent = 'L’adresse de la page de livraison ne semble pas valide.'; f.querySelector('[name=source]').focus(); return; }
     const mots = String(d.get('mots') || '').trim();
     if (!mots) { etat.textContent = 'Indiquez ce que vend le site, en quelques mots-clés.'; return; }
-    const source = String(d.get('source') || '').trim();
+    const source = sourceNette;
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
       // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
       nature: d.get('nature') === 'annonceur' ? 'publicite' : 'boutique',
-      nom: String(d.get('nom')).trim(), url: String(d.get('url')).trim(),
+      nom: String(d.get('nom')).trim(), url,
       pays: String(d.get('pays') || '').trim() || null,
       territoires: dests.join(', ').slice(0, 300),
       contact: String(d.get('contact')).trim(),
