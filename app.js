@@ -124,28 +124,7 @@ function monterOrbite() {
 }
 
 // Met en évidence la pastille du territoire choisi.
-
-/* Rangée de pays dans l'en-tête, comme celle des territoires : « Je cherche dans ». */
-function monterOrigines() {
-  const rang = document.getElementById('origines');
-  if (!rang) return;
-  rang.append(elt('span', 'Je cherche dans', 'rang-titre'));
-  for (const opt of origine.options) {
-    const b = elt('button', ''); b.type = 'button'; b.dataset.v = opt.value;
-    const d = opt.value ? drapeau(opt.textContent) : null; if (d) b.append(d);
-    b.append(document.createTextNode(opt.value ? opt.textContent : 'Tous les pays'));
-    b.onclick = () => { origine.value = opt.value; majDrapeauSel(origine); afficher(); };
-    rang.append(b);
-  }
-  const tr = document.getElementById('territoires');
-  if (tr && !tr.querySelector('.rang-titre')) tr.prepend(elt('span', 'Livré à', 'rang-titre'));
-}
-function marquerOrigines() {
-  document.querySelectorAll('#origines button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === origine.value)));
-}
-
 function tracerRoutes() {
-  marquerOrigines();
   const choisi = dest();
   document.querySelectorAll('#territoires button').forEach((bouton, i) => {
     const terr = TERRITOIRES[i];
@@ -523,7 +502,6 @@ async function demarrer() {
     const pays = [...new Set([...PAYS_VISES, ...BOUTIQUES.map(b => b.pays).filter(Boolean)])]
       .sort((a, b) => nb(b) - nb(a) || a.localeCompare(b));
     for (const p of pays) origine.add(new Option(p, p));
-    monterOrigines();
     await choisirDestination();
     majDrapeauSel(zone); majDrapeauSel(origine);
     journal('visite');
