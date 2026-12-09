@@ -47,8 +47,50 @@ function statutVers(b, territoireId) {
   return l ? l.statut : 'inconnu';
 }
 
+/* Tolérance aux fautes de frappe : un mot inconnu (« trotinette ») est
+   rapproché du mot connu le plus proche (« trottinette »), à une ou deux
+   lettres près. Le vocabulaire = lexique des univers + mots des boutiques. */
+let VOCAB = null;
+const CORRIGES = new Map();
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cour = [i];
+    let min = i;
+    for (let j = 1; j <= b.length; j++) {
+      cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cour[j] < min) min = cour[j];
+    }
+    if (min > max) return max + 1;
+    prec = cour;
+  }
+  return prec[b.length];
+}
+function corrige(mot) {
+  if (mot.length < 5) return mot;
+  if (!VOCAB) {
+    VOCAB = new Set();
+    for (const [, set] of LEX) for (const m of set) VOCAB.add(m);
+    for (const b of BOUTIQUES) {
+      for (const m of propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || '')).split(' ')) if (m.length > 2) VOCAB.add(m);
+    }
+  }
+  if (VOCAB.has(mot) || VOCAB.has(mot.replace(/s$/, '')) || VOCAB.has(mot.replace(/x$/, ''))) return mot;
+  if (CORRIGES.has(mot)) return CORRIGES.get(mot);
+  const max = mot.length >= 9 ? 2 : 1;
+  let meilleur = mot, d0 = max + 1;
+  for (const m of VOCAB) {
+    if (m.length < 4 || m[0] !== mot[0]) continue;
+    const d = distance(mot, m, max);
+    if (d < d0) { d0 = d; meilleur = m; }
+  }
+  CORRIGES.set(mot, meilleur);
+  return meilleur;
+}
+
 function pertinence(b, terme) {
-  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x));
+  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
   if (!mots.length) return 1;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
@@ -425,6 +467,8 @@ function ouvrirProposition() {
     <datalist id="liste-pays"></datalist>
     <fieldset><legend>Livré vers… (au moins une destination)</legend><div class="avis-terr"></div>
       <input type="text" name="autre" maxlength="120" placeholder="Autre destination (pays ou territoire), si elle n’est pas dans la liste"></fieldset>
+    <fieldset><legend>Gamme du site : ce qu’il vend (au moins une)</legend><div class="avis-gamme avis-terr"></div>
+      <input type="text" name="gamme_autre" maxlength="120" placeholder="Autre gamme, si elle n’est pas dans la liste"></fieldset>
     <label class="avis-champ">Votre e-mail, pour vous répondre
       <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
     <label class="avis-champ">Message (facultatif)
@@ -436,7 +480,13 @@ function ouvrirProposition() {
   // les pays déjà dans la liste de recherche sont proposés ; tout autre pays peut être écrit
   const dl = f.querySelector('#liste-pays');
   for (const o of origine.options) if (o.value) dl.append(new Option(o.value));
-  const zt = f.querySelector('.avis-terr');
+  const zg = f.querySelector('.avis-gamme');
+  for (const o of categorie.options) {
+    if (!o.value) continue;
+    const l = document.createElement('label'); const i = document.createElement('input');
+    i.type = 'checkbox'; i.name = 'gamme'; i.value = o.value; l.append(i, document.createTextNode(' ' + o.value)); zg.append(l);
+  }
+  const zt = f.querySelector('.avis-terr:not(.avis-gamme)');
   for (const t of TERRITOIRES) {
     const l = document.createElement('label'); const i = document.createElement('input');
     i.type = 'checkbox'; i.name = 'terr'; i.value = t.nom; l.append(i, document.createTextNode(' ' + t.nom)); zt.append(l);
@@ -449,6 +499,8 @@ function ouvrirProposition() {
     if (d.get('site')) { dlg.close(); return; }
     const dests = d.getAll('terr').concat(String(d.get('autre') || '').trim() ? [String(d.get('autre')).trim()] : []);
     if (!dests.length) { etat.textContent = 'Choisissez au moins une destination.'; zt.scrollIntoView({ block: 'center' }); return; }
+    const gammes = d.getAll('gamme').concat(String(d.get('gamme_autre') || '').trim() ? [String(d.get('gamme_autre')).trim()] : []);
+    if (!gammes.length) { etat.textContent = 'Indiquez au moins une gamme : ce que vend le site.'; zg.scrollIntoView({ block: 'center' }); return; }
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
       // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
@@ -458,6 +510,7 @@ function ouvrirProposition() {
       territoires: dests.join(', ').slice(0, 300),
       contact: String(d.get('contact')).trim(),
       message: ('[' + ({ vendeur: 'vendeur du site', visiteur: 'client qui connaît la boutique', annonceur: 'annonceur' }[d.get('nature')] || '') + ']'
+        + ' Gamme : ' + gammes.join(', ') + '.'
         + (String(d.get('message') || '').trim() ? ' ' + String(d.get('message')).trim() : '')).slice(0, 1000)
     };
     try {
@@ -595,7 +648,7 @@ function afficher() {
 
   resultats.replaceChildren();
   if (!liste.length) {
-    const vide = elt('article');
+    const vide = elt('article', '', 'vide');
     if (origine.value && !BOUTIQUES.some(b => b.pays === origine.value)) {
       vide.append(elt('h2', 'Pas encore de boutique référencée en ' + origine.value));
       vide.append(elt('p', 'L’annuaire s’ouvre au monde pays par pays : les boutiques de ce pays qui livrent '
