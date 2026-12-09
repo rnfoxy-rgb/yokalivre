@@ -865,7 +865,8 @@ async function demarrer() {
       if (!parBoutique.has(l.boutique_id)) parBoutique.set(l.boutique_id, []);
       parBoutique.get(l.boutique_id).push(l);
     }
-    BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
+    // Site en panne à 3 contrôles de suite (robot quotidien) : retiré de l'affichage
+    BOUTIQUES = bout.filter(b => !((b.lien_echecs || 0) >= 3)).map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
     try {
       const av = await lire('/avis?select=boutique_id,note,recu,delai_jours,commentaire,cree_le&valide=eq.true&order=cree_le.desc');
       for (const a of av) { if (!AVIS.has(a.boutique_id)) AVIS.set(a.boutique_id, []); AVIS.get(a.boutique_id).push(a); }

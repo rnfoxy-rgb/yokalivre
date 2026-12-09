@@ -43,7 +43,7 @@ def hote(u):
 
 def boutiques():
     r = requests.get(f"{SUPABASE}/rest/v1/boutiques",
-                     params={"select": "id,nom,url,recherche_url,mots_cles", "order": "nom"},
+                     params={"select": "*", "order": "nom"},
                      headers={"apikey": CLE_PUBLIQUE}, timeout=25)
     r.raise_for_status()
     return r.json()
@@ -107,22 +107,37 @@ def depuis_formulaire(html, base):
     return sortie
 
 
-def cherche(b):
-    site = b["url"]
+BLOQUE = {401, 403, 405, 429, 503}   # le site refuse les robots : on ne juge pas
+
+
+def accueil(site):
+    """('ok'|'bloque'|'panne', réponse ou None, détail)."""
     try:
         r = requests.get(site, headers=UA, timeout=20)
+    except requests.exceptions.SSLError:
+        return "panne", None, "certificat SSL invalide"
     except requests.RequestException as e:
-        return None, f"ACCUEIL INJOIGNABLE ({type(e).__name__})"
+        return "panne", None, f"injoignable ({type(e).__name__})"
+    if r.status_code in BLOQUE:
+        return "bloque", None, f"HTTP {r.status_code} (anti-robot)"
     if r.status_code >= 400:
-        return None, f"ACCUEIL HTTP {r.status_code}"
+        return "panne", None, f"HTTP {r.status_code}"
     if hote(r.url) != hote(site):
-        return None, f"ACCUEIL REDIRIGE vers {hote(r.url)}"
+        return "panne", None, f"redirige vers {hote(r.url)}"
+    return "ok", r, ""
+
+
+def cherche(b, r):
+    site = b["url"]
     racine = f"{urllib.parse.urlparse(r.url).scheme}://{urllib.parse.urlparse(r.url).netloc}"
     mot = mot_test(b)
-    candidats = depuis_formulaire(r.text, r.url) + [racine + g for g in GABARITS]
+    candidats = [racine + g for g in GABARITS] + depuis_formulaire(r.text, r.url)
     raisons = []
     for g in candidats:
         if not g.startswith("https://") or hote(g) != hote(site):
+            continue
+        # jeton de session (expire) ou version dans une autre langue : refusé
+        if re.search(r"token=|/[a-z]{2}-[a-z]{2}/|/en/", g):
             continue
         ok, pourquoi = teste(g, site, mot)
         if ok:
@@ -138,27 +153,71 @@ def sql_texte(s):
 
 
 def main():
+    import datetime
+    import os
+    ecrire = "--ecrire" in sys.argv
+    cle = os.environ.get("SUPABASE_SERVICE_KEY", "")
+    if ecrire and not cle:
+        sys.exit("clé SUPABASE_SERVICE_KEY absente")
+    entetes = {"apikey": cle, "Content-Type": "application/json", "Prefer": "return=minimal"}
+    aujourdhui = datetime.date.today().isoformat()
+
+    def maj(bid, champs):
+        if not ecrire:
+            return
+        r = requests.patch(f"{SUPABASE}/rest/v1/boutiques", params={"id": f"eq.{bid}"},
+                           headers=entetes, json=champs, timeout=25)
+        if r.status_code >= 400:
+            print(f"   !! écriture refusée : {r.status_code} {r.text[:200]}")
+
     liste = boutiques()
-    seulement_vides = "--tout" not in sys.argv
-    sql, sans, casses = [], [], []
+    pannes, bloquees, google = [], [], []
     for b in liste:
-        if seulement_vides and b.get("recherche_url"):
-            print(f"= {b['nom']}: déjà {b['recherche_url']}")
+        etat, rep, detail = accueil(b["url"])
+        champs = {"lien_etat": etat, "lien_controle": aujourdhui}
+        if etat == "panne":
+            n = (b.get("lien_echecs") or 0) + 1
+            champs["lien_echecs"] = n
+            pannes.append(f"{b['nom']} — {b['url']} — {detail} (échec n°{n})")
+            print(f"X {b['nom']}: accueil en panne, {detail}", flush=True)
+            maj(b["id"], champs)
             continue
-        g, info = cherche(b)
-        print(f"{'+' if g else '-'} {b['nom']} [{b['url']}]: {g or ''} {info}", flush=True)
+        champs["lien_echecs"] = 0
+        if etat == "bloque":
+            bloquees.append(b["nom"])
+            print(f"? {b['nom']}: {detail}, recherche laissée telle quelle", flush=True)
+            maj(b["id"], champs)
+            continue
+        actuelle = b.get("recherche_url")
+        if actuelle:
+            ok, pourquoi = teste(actuelle, b["url"], mot_test(b))
+            if ok:
+                print(f"= {b['nom']}: recherche OK", flush=True)
+                maj(b["id"], champs)
+                continue
+            # Seules les pannes certaines font changer la recherche ; un doute
+            # (page protégée, mot non lu) la laisse en place.
+            certain = pourquoi in ("renvoie ailleurs", "redirige sans le mot", "page 404") or \
+                re.fullmatch(r"HTTP (404|410|500|502)", pourquoi)
+            if not certain:
+                print(f"? {b['nom']}: recherche non vérifiable ({pourquoi}), laissée", flush=True)
+                maj(b["id"], champs)
+                continue
+            print(f"~ {b['nom']}: recherche actuelle cassée ({pourquoi})", flush=True)
+        g, info = cherche(b, rep)
         if g:
-            sql.append(f"update boutiques set recherche_url={sql_texte(g)} where id={b['id']};")
-        elif info.startswith("ACCUEIL"):
-            casses.append(f"{b['nom']} — {b['url']} — {info}")
+            print(f"+ {b['nom']}: {g} {info}", flush=True)
+            champs["recherche_url"] = g
         else:
-            sans.append(b["nom"])
-    print("\n===== ACCUEILS EN PANNE =====")
-    print("\n".join(casses) or "aucun")
-    print(f"\n===== SANS RECHERCHE ({len(sans)}) =====")
-    print(", ".join(sans))
-    print(f"\n===== SQL ({len(sql)}) =====")
-    print("\n".join(sql))
+            print(f"- {b['nom']}: {info} -> Google", flush=True)
+            champs["recherche_url"] = None
+            google.append(b["nom"])
+        maj(b["id"], champs)
+
+    print("\n===== ACCUEILS EN PANNE =====\n" + ("\n".join(pannes) or "aucun"))
+    print(f"\n===== BLOQUENT LES ROBOTS ({len(bloquees)}) =====\n" + ", ".join(bloquees))
+    print(f"\n===== PASSENT PAR GOOGLE ({len(google)}) =====\n" + ", ".join(google))
+    print("\nÉcriture en base : " + ("OUI" if ecrire else "non (essai)"))
 
 
 if __name__ == "__main__":

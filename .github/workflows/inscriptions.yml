@@ -8,6 +8,8 @@ name: Robot — inscriptions des boutiques
 on:
   schedule:
     - cron: "23 * * * *"
+    # Chaque jour à 7 h 41 (Martinique) : contrôle des liens et des recherches internes
+    - cron: "41 11 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -43,13 +45,13 @@ jobs:
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           ESSAI: ${{ inputs.essai }}
-          MODE: ${{ inputs.mode || 'inscriptions' }}
+          MODE: ${{ inputs.mode || (github.event.schedule == '41 11 * * *' && 'recherche') || 'inscriptions' }}
         run: |
           cd robot
           if [ "$MODE" = "tri" ]; then
             python3 tri.py
           elif [ "$MODE" = "recherche" ]; then
-            python3 recherche.py
+            python3 recherche.py --ecrire
           elif [ -n "$ESSAI" ]; then
             IFS='|' read -r U S M T <<< "$ESSAI"
             python3 demandes.py --essai "$U" "$S" "$M" "$T"
