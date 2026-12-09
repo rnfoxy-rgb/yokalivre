@@ -110,7 +110,7 @@ form.recherche{display:grid;gap:12px;grid-template-columns:1fr 170px}
 .accueil p{margin:0 0 4px;color:var(--texte-doux);max-width:620px}
 .chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
   gap:14px;margin:22px 0 18px}
-.chiffres div{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:16px 18px}
+.chiffres > div{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:16px 18px}
 .chiffres b{display:block;font-size:1.9rem;line-height:1.1;color:var(--bouton)}
 .chiffres span{font-size:.85rem;color:var(--texte-doux)}
 .erreur{background:var(--non-fond);border:1px solid var(--non-bord);color:var(--non-texte);
