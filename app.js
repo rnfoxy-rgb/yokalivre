@@ -400,3 +400,64 @@ categorie.onchange = afficher;
 zone.onchange = afficher;
 specialisees.onchange = afficher;
 demarrer();
+
+
+/* ---------------------------------------------------------------
+   Vol de l'avion : il part de son point d'attache, va survoler une
+   île tirée au hasard (jamais deux fois la même d'affilée), puis
+   revient, et ainsi de suite. Les coordonnées sont celles de l'image
+   du bandeau (1600 × 500) ; on les convertit selon la largeur affichée.
+   --------------------------------------------------------------- */
+(function volAvion() {
+  const avion = document.querySelector('#orbit .avion');
+  const cadre = document.getElementById('orbit');
+  if (!avion || !cadre || !avion.animate) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const BASE = { x: 482, y: 162, k: 1 };                    // centre de l'avion au repos
+  const ILES = [
+    { x: 145,  y: 168 }, { x: 241,  y: 318 },               // à gauche du globe
+    { x: 1264, y: 160 }, { x: 1371, y: 318 }, { x: 1466, y: 232 },  // à droite
+  ].map(p => ({ ...p, k: 0.5 }));
+
+  let ici = { ...BASE, sens: 1 };
+  let derniere = -1;
+  const attendre = ms => new Promise(r => setTimeout(r, ms));
+
+  function pose(p, sens, angle) {
+    const f = cadre.clientWidth / 1600;
+    return `translate(${(p.x - BASE.x) * f}px, ${(p.y - BASE.y) * f}px) rotate(${angle}deg) scale(${sens * p.k}, ${p.k})`;
+  }
+
+  async function voler(vers) {
+    const dx = vers.x - ici.x, dy = vers.y - ici.y;
+    const sens = Math.abs(dx) < 20 ? ici.sens : Math.sign(dx);
+    const incl = Math.max(-14, Math.min(14, Math.atan2(dy, Math.abs(dx) || 1) * 180 / Math.PI));
+    const angle = incl * sens;
+    const mi = { x: (ici.x + vers.x) / 2, y: Math.min(ici.y, vers.y) - 50, k: (ici.k + vers.k) / 2 };
+    const duree = 2600 + Math.random() * 1400;
+    const a = avion.animate([
+      { transform: pose(ici, ici.sens, 0) },
+      { transform: pose(ici, sens, 0), offset: .12, easing: 'ease-in-out' },
+      { transform: pose(mi, sens, angle), offset: .55 },
+      { transform: pose(vers, sens, 0), offset: 1 },
+    ], { duration: duree, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' });
+    await a.finished;
+    avion.style.transform = pose(vers, sens, 0);
+    a.cancel();
+    ici = { ...vers, sens };
+  }
+
+  (async function boucle() {
+    await attendre(2200);                                    // après l'apparition en fondu
+    for (;;) {
+      let i;
+      do { i = Math.floor(Math.random() * ILES.length); } while (i === derniere);
+      derniere = i;
+      await voler(ILES[i]);
+      await attendre(900 + Math.random() * 900);             // il survole l'île
+      await voler(BASE);                                     // retour vers le globe
+      await attendre(1200 + Math.random() * 1200);
+    }
+  })();
+})();
