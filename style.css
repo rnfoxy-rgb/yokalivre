@@ -328,3 +328,33 @@ section:has(.accueil) .regle{display:none}
   .filtres>div:not(.trajet){order:3;flex:1 1 calc(50% - 6px)}
   .filtres>.coche{order:4;flex:1 1 100%}
 }
+
+/* ===== Avis des clients ===== */
+.avis-bouton{background:transparent;border:1px solid #C2D2DE;color:#14648F;font-size:13px;font-weight:600;padding:9px 12px;border-radius:10px;min-height:40px;text-align:center}
+.avis-bouton:hover{border-color:#14648F;background:#EAF5F7}
+.bloc-action .avis-bouton{width:100%;max-width:230px}
+@media(max-width:780px){.bloc-action .avis-bouton{max-width:none}}
+.avis-resume{margin:8px 0 0;font-size:.88rem;color:#334B60}
+.avis-resume summary{cursor:pointer;font-weight:600;color:#0A5149}
+.avis-ligne{display:grid;gap:2px;margin:8px 0 0;padding:8px 10px;background:#F3F8FB;border-radius:10px}
+.avis-ligne small{color:#6a7f90}
+.dlg-avis{border:0;border-radius:18px;padding:20px;width:min(92vw,460px);box-shadow:0 20px 60px rgba(10,35,67,.35)}
+.dlg-avis::backdrop{background:rgba(10,35,67,.55)}
+.dlg-avis h3{margin:0 0 4px;color:#0A2343}
+.dlg-avis fieldset{border:0;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.dlg-avis legend{font-weight:600;margin-bottom:4px}
+.dlg-avis fieldset label{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid #C2D2DE;border-radius:10px;cursor:pointer}
+.dlg-avis input[type=radio]{width:auto;accent-color:#14648F}
+.avis-notes{display:flex;gap:6px}
+.avis-notes label{flex:1;justify-content:center;padding:0;border:0}
+.avis-notes input{position:absolute;opacity:0}
+.avis-notes span{display:block;width:100%;text-align:center;padding:9px 0;border:1px solid #C2D2DE;border-radius:10px}
+.avis-notes input:checked+span{background:#58E8D6;border-color:#58E8D6;color:#0A2343;font-weight:700}
+.avis-champ{display:grid;gap:4px;margin-top:12px;font-weight:600;font-size:.9rem}
+.avis-champ input,.avis-champ textarea{font-weight:400;padding:10px;border-radius:10px;width:100%}
+.avis-aide,.avis-note{font-size:.85rem;color:#4E6375;margin:4px 0}
+.miel{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.avis-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.avis-actions .envoyer{background:#14648F;border-color:#14648F;color:#fff;font-weight:700}
+.avis-actions .envoyer:disabled{opacity:.5}
+.avis-etat{min-height:1.2em;margin:8px 0 0;font-size:.88rem;color:#742B54}

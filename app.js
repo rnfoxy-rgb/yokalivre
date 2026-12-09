@@ -166,6 +166,103 @@ function vignette(nom) {
   return d;
 }
 
+/* ---------- Avis des clients ----------
+   Un avis n'apparaît qu'après relecture (colonne « valide »). Il compte dans
+   l'ordre à partir de 3 avis validés, avec un bonus plafonné à ±30 points :
+   la preuve par la source reste toujours le critère principal. */
+const AVIS = new Map();
+function statsAvis(b) {
+  const l = AVIS.get(b.id) || [];
+  const notes = l.map(a => a.note).filter(n => n);
+  return { l, n: l.length, recus: l.filter(a => a.recu === 'oui').length,
+           moy: notes.length ? notes.reduce((x, y) => x + y, 0) / notes.length : null };
+}
+function bonusAvis(b) {
+  const { n, moy } = statsAvis(b);
+  return n >= 3 && moy !== null ? Math.max(-30, Math.min(30, (moy - 3) * 15)) : 0;
+}
+function resumeAvis(b) {
+  const { l, n, recus, moy } = statsAvis(b);
+  if (!n) return null;
+  const d = document.createElement('details'); d.className = 'avis-resume';
+  const sm = document.createElement('summary');
+  sm.textContent = (moy !== null ? '★ ' + moy.toFixed(1).replace('.', ',') + ' · ' : '')
+    + n + ' avis de client' + (n > 1 ? 's' : '') + (recus ? ' · ' + recus + ' confirm' + (recus > 1 ? 'ent' : 'e') + ' avoir reçu leur colis' : '');
+  d.append(sm);
+  for (const a of l.slice(0, 5)) {
+    const p = elt('p', '', 'avis-ligne');
+    const quand = a.cree_le ? new Date(a.cree_le).toLocaleDateString('fr-FR') : '';
+    p.append(elt('b', (a.note ? '★'.repeat(a.note) : '') + ' ' + (a.recu === 'oui' ? 'Colis reçu' + (a.delai_jours ? ' en ' + a.delai_jours + ' j' : '') : a.recu === 'non' ? 'Colis non reçu' : 'Colis pas encore arrivé')));
+    if (a.commentaire) p.append(elt('span', a.commentaire));
+    p.append(elt('small', quand + ' · avis non vérifié par un justificatif d’achat, relu par Yokalivré'));
+    d.append(p);
+  }
+  return d;
+}
+function boutonAvis(b) {
+  const bt = elt('button', 'J’ai commandé ici : donner mon avis', 'avis-bouton');
+  bt.type = 'button';
+  bt.addEventListener('click', () => ouvrirAvis(b));
+  return bt;
+}
+function ouvrirAvis(b) {
+  let dlg = document.getElementById('dlg-avis');
+  if (dlg) dlg.remove();
+  dlg = document.createElement('dialog'); dlg.id = 'dlg-avis'; dlg.className = 'dlg-avis';
+  const deja = (() => { try { return localStorage.getItem('yoka_avis_' + b.id); } catch (e) { return null; } })();
+  const f = document.createElement('form'); f.method = 'dialog';
+  f.innerHTML = `
+    <h3>Votre commande chez ${'<span class="nom"></span>'}</h3>
+    <p class="avis-aide">Votre avis aide les autres à savoir si la boutique livre vraiment. Il sera relu avant d’être affiché.</p>
+    <fieldset><legend>Avez-vous reçu votre colis ?</legend>
+      <label><input type="radio" name="recu" value="oui" required> Oui, reçu</label>
+      <label><input type="radio" name="recu" value="pas_encore"> Pas encore arrivé</label>
+      <label><input type="radio" name="recu" value="non"> Non, jamais arrivé</label>
+    </fieldset>
+    <label class="avis-champ">Délai de livraison, en jours (facultatif)
+      <input type="number" name="delai" min="1" max="365" inputmode="numeric"></label>
+    <fieldset><legend>Votre note</legend>
+      <div class="avis-notes">${[1,2,3,4,5].map(n => `<label><input type="radio" name="note" value="${n}"><span>${n} ★</span></label>`).join('')}</div>
+    </fieldset>
+    <label class="avis-champ">Commentaire (facultatif, 500 caractères)
+      <textarea name="com" maxlength="500" rows="3" placeholder="Ex. : arrivé en bon état, frais de port conformes à la fiche"></textarea></label>
+    <input type="text" name="site" tabindex="-1" autocomplete="off" class="miel" aria-hidden="true">
+    <p class="avis-note">Avis non vérifié par un justificatif d’achat. N’indiquez aucune donnée personnelle (nom, adresse, téléphone).</p>
+    <div class="avis-actions"><button type="button" class="annuler">Annuler</button><button type="submit" class="envoyer">Envoyer mon avis</button></div>
+    <p class="avis-etat" role="status"></p>`;
+  f.querySelector('.nom').textContent = b.nom;
+  const etat = f.querySelector('.avis-etat');
+  if (deja) { etat.textContent = 'Vous avez déjà donné votre avis sur cette boutique depuis cet appareil. Merci !'; f.querySelector('.envoyer').disabled = true; }
+  f.querySelector('.annuler').onclick = () => dlg.close();
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = new FormData(f);
+    if (d.get('site')) { dlg.close(); return; }               // champ piège : un robot l'a rempli
+    const com = String(d.get('com') || '').trim().slice(0, 500);
+    const corps = {
+      boutique_id: b.id, territoire_id: dest(), recu: d.get('recu'),
+      delai_jours: d.get('delai') ? Number(d.get('delai')) : null,
+      note: d.get('note') ? Number(d.get('note')) : null,
+      commentaire: com || null
+    };
+    const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
+    try {
+      const r = await fetch(API + '/avis', { method: 'POST',
+        headers: { apikey: CLE, Authorization: 'Bearer ' + CLE, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(corps) });
+      if (!r.ok) throw new Error(r.status);
+      try { localStorage.setItem('yoka_avis_' + b.id, '1'); } catch (e2) {}
+      f.innerHTML = '<h3>Merci !</h3><p>Votre avis sera affiché après relecture.</p><div class="avis-actions"><button type="button" class="envoyer">Fermer</button></div>';
+      f.querySelector('.envoyer').onclick = () => dlg.close();
+    } catch (err) {
+      etat.textContent = 'Impossible d’envoyer votre avis pour le moment. Réessayez plus tard.'; bt.disabled = false;
+    }
+  });
+  dlg.append(f); document.body.append(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.showModal();
+}
+
 function fiche(b, terme, territoireId) {
   const st = statutVers(b, territoireId);
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
@@ -199,6 +296,7 @@ function fiche(b, terme, territoireId) {
   if (b.sur_place) pastille('sur place', 'type', 'boutique-locale');
   if (b.partenaire_verifie) pastille('partenaire vérifié', '');
   corps.append(pastilles);
+  const ra = resumeAvis(b); if (ra) corps.append(ra);
 
   // La phrase qui explique, puis le lien vers la preuve
   // Certaines fiches portent des « Non précisé », « Non annoncé », « — » :
@@ -248,6 +346,7 @@ function fiche(b, terme, territoireId) {
   }
   suivreClic(a, b, 'recherche');
   bloc.append(a);
+  bloc.append(boutonAvis(b));
   if (!interne) bloc.append(elt('span', 'via Google', 'note'));
   art.append(bloc);
 
@@ -388,7 +487,7 @@ function afficher() {
 
   const rang = x => {
     const st = statutVers(x.b, territoireId);
-    return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + x.score;
+    return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + x.score + bonusAvis(x.b);
   };
   liste.sort((a, b) => rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
 
@@ -548,6 +647,10 @@ async function demarrer() {
       parBoutique.get(l.boutique_id).push(l);
     }
     BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
+    try {
+      const av = await lire('/avis?select=boutique_id,note,recu,delai_jours,commentaire,cree_le&valide=eq.true&order=cree_le.desc');
+      for (const a of av) { if (!AVIS.has(a.boutique_id)) AVIS.set(a.boutique_id, []); AVIS.get(a.boutique_id).push(a); }
+    } catch (e) { /* pas d'avis pour l'instant : le site fonctionne sans */ }
 
     for (const t of TERRITOIRES) zone.add(new Option(t.nom, t.id));
     // Les pays où l'on vise des boutiques, même avant d'en avoir : le site est mondial.
