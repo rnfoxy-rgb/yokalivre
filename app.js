@@ -422,7 +422,8 @@ function ouvrirProposition() {
       <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
     <label class="avis-champ">Pays d’où il expédie
       <input type="text" name="pays" required minlength="2" maxlength="80" placeholder="Ex. : Allemagne"></label>
-    <fieldset><legend>Territoires desservis (au moins un)</legend><div class="avis-terr"></div></fieldset>
+    <fieldset><legend>Livré vers… (au moins une destination)</legend><div class="avis-terr"></div>
+      <input type="text" name="autre" maxlength="120" placeholder="Autre destination (pays ou territoire), si elle n’est pas dans la liste"></fieldset>
     <label class="avis-champ">Votre e-mail, pour vous répondre
       <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
     <label class="avis-champ">Message (facultatif)
@@ -442,14 +443,15 @@ function ouvrirProposition() {
     e.preventDefault();
     const d = new FormData(f);
     if (d.get('site')) { dlg.close(); return; }
-    if (!d.getAll('terr').length) { etat.textContent = 'Choisissez au moins un territoire desservi.'; zt.scrollIntoView({ block: 'center' }); return; }
+    const dests = d.getAll('terr').concat(String(d.get('autre') || '').trim() ? [String(d.get('autre')).trim()] : []);
+    if (!dests.length) { etat.textContent = 'Choisissez au moins une destination.'; zt.scrollIntoView({ block: 'center' }); return; }
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
       // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
       nature: d.get('nature') === 'annonceur' ? 'publicite' : 'boutique',
       nom: String(d.get('nom')).trim(), url: String(d.get('url')).trim(),
       pays: String(d.get('pays') || '').trim() || null,
-      territoires: d.getAll('terr').join(', ').slice(0, 300) || null,
+      territoires: dests.join(', ').slice(0, 300),
       contact: String(d.get('contact')).trim(),
       message: ('[' + ({ vendeur: 'vendeur du site', visiteur: 'client qui connaît la boutique', annonceur: 'annonceur' }[d.get('nature')] || '') + ']'
         + (String(d.get('message') || '').trim() ? ' ' + String(d.get('message')).trim() : '')).slice(0, 1000)
