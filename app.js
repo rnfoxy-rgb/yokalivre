@@ -409,7 +409,8 @@ function fiche(b, terme, territoireId) {
   if (dit(b.taxes)) quoi.push(b.taxes);
   if (quoi.length) corps.append(elt('p', quoi.join(' · '), 'conditions'));
 
-  if (b.source) {
+  // Source cassée 2 contrôles de suite (robot quotidien) : le lien n'est plus affiché
+  if (b.source && !((b.source_echecs || 0) >= 2)) {
     const s = elt('a', '', 'source');
     s.href = b.source; s.target = '_blank'; s.rel = 'noopener noreferrer';
     suivreClic(s, b, 'source');
@@ -920,9 +921,8 @@ async function demarrer() {
     for (const c of cats) categorie.add(new Option(c + ' (' + BOUTIQUES.filter(b => (b.categories || []).includes(c)).length + ')', c));
 
     const ex = document.getElementById('exemples');
-    // Exemples cliquables, choisis dans l'univers réellement couvert.
-    // À revoir quand le catalogue s'ouvrira à d'autres univers.
-    for (const e of ['plaquette de frein', 'échappement inox', 'pare-chocs', 'amortisseur', 'jantes alu']) {
+    // Exemples cliquables pris dans plusieurs univers (chacun donne des résultats vérifiés).
+    for (const e of ['pneu', 'robe', 'iphone', 'voiture rc', 'lego', 'plaquette de frein']) {
       const btn = elt('button', e); btn.type = 'button';
       btn.onclick = () => { q.value = e; afficher(); };
       ex.append(btn);

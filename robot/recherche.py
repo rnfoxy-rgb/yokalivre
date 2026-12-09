@@ -183,6 +183,14 @@ def main():
             maj(b["id"], champs)
             continue
         champs["lien_echecs"] = 0
+        # Lien « Voir la source » : compteur d'échecs certains (page disparue, site qui renvoie ailleurs)
+        if b.get("source"):
+            es, ds = accueil(b["source"])
+            if es == "panne":
+                champs["source_echecs"] = (b.get("source_echecs") or 0) + 1
+                print(f"S {b['nom']}: source cassée ({ds})", flush=True)
+            elif es == "ok":
+                champs["source_echecs"] = 0
         if etat == "bloque":
             bloquees.append(b["nom"])
             print(f"? {b['nom']}: {detail}, recherche laissée telle quelle", flush=True)
