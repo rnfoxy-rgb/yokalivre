@@ -80,7 +80,13 @@ button.primaire{background:var(--bouton);border-color:var(--bouton);color:var(--
 button.primaire:hover{background:var(--bouton-survol)}
 form.recherche{display:grid;gap:12px;grid-template-columns:1fr 170px}
 @media(max-width:640px){form.recherche{grid-template-columns:1fr}}
-.filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;margin-top:14px}
+.filtres{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:14px}
+.filtres>div{flex:1 1 235px;min-width:0}
+.trajet{flex:2 1 470px!important;display:flex!important;align-items:end;gap:8px;flex-wrap:nowrap}
+.trajet>div{flex:1 1 0;min-width:0}
+.trajet .fleche{flex:none;padding-bottom:9px;font-size:1.2rem;color:var(--bouton);font-weight:700}
+.filtres .coche{flex:1 1 100%}
+@media(max-width:640px){.trajet{flex-basis:100%!important;gap:6px}.trajet label{font-size:12.5px}.trajet select{padding-left:8px;padding-right:22px;font-size:14px}}
 .filtres label{display:block;font-weight:600;font-size:14px;color:var(--texte-doux);margin-bottom:4px}
 .filtres select{width:100%}
 .coche{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--texte-doux);

@@ -41,9 +41,16 @@
   </form>
 
   <div class="filtres">
-    <div>
-      <label for="zone"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.3"/></svg>Destination</label>
-      <select id="zone"></select>
+    <div class="trajet">
+      <div>
+        <label for="origine"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Je cherche dans</label>
+        <select id="origine"><option value="">Tous les pays</option></select>
+      </div>
+      <span class="fleche" aria-hidden="true">→</span>
+      <div>
+        <label for="zone"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.3"/></svg>Livré à</label>
+        <select id="zone"><option value="">Choisir ma destination</option></select>
+      </div>
     </div>
     <div>
       <label for="categorie"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v10h18V10M2 5h20l-1.5 5h-17zM9 20v-6h6v6"/><path d="m12 6.3.4 1.2h1.3l-1 .8.4 1.2-1.1-.7-1.1.7.4-1.2-1-.8h1.3z"/></svg>Univers</label>

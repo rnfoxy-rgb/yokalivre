@@ -4,6 +4,10 @@ const CLE = 'sb_publishable_DafJ7MQeazZQct5PrYRnSA_dS9inKZz';
 
 const q = document.getElementById('q');
 const zone = document.getElementById('zone');
+const origine = document.getElementById('origine');
+// Destination choisie : null tant que le visiteur n'en a pas (jamais de valeur par défaut).
+const dest = () => zone.value === '' ? null : Number(zone.value);
+const versTxt = nom => nom ? 'vers ' + avecArticle(nom) : 'vers votre destination';
 const categorie = document.getElementById('categorie');
 const specialisees = document.getElementById('specialisees');
 const resume = document.getElementById('resume');
@@ -111,7 +115,7 @@ function monterOrbite() {
   TERRITOIRES.forEach(t => {
     const b = elt('button', t.nom);
     b.type = 'button';
-    b.onclick = () => { zone.value = String(t.id); afficher(); };
+    b.onclick = () => { zone.value = String(t.id); memoriserDest(); afficher(); };
     liste.append(b);
   });
   tracerRoutes();
@@ -119,7 +123,7 @@ function monterOrbite() {
 
 // Met en évidence la pastille du territoire choisi.
 function tracerRoutes() {
-  const choisi = Number(zone.value);
+  const choisi = dest();
   document.querySelectorAll('#territoires button').forEach((bouton, i) => {
     const terr = TERRITOIRES[i];
     bouton.setAttribute('aria-pressed', String(!!terr && terr.id === choisi));
@@ -252,11 +256,11 @@ function accueil(territoireId) {
   const bloc = elt('div', '', 'accueil');
   bloc.append(elt('h2', 'Qu’est-ce que vous cherchez ?'));
   bloc.append(elt('p', 'Tapez un article — une pièce, un accessoire, une référence — et '
-    + 'vous aurez les boutiques qui le vendent et qui expédient vers ' + avecArticle(nomZone) + '.'));
+    + 'vous aurez les boutiques qui le vendent et qui expédient ' + versTxt(nomZone) + '.'));
 
   const chiffres = elt('div', '', 'chiffres');
   const bloc3 = (n, l) => { const d = elt('div'); d.append(elt('b', String(n)), elt('span', l)); return d; };
-  chiffres.append(bloc3(versIci, 'boutiques confirmées vers ' + avecArticle(nomZone)));
+  chiffres.append(bloc3(versIci, 'boutiques confirmées ' + versTxt(nomZone)));
   chiffres.append(bloc3(BOUTIQUES.length, 'boutiques dans l’annuaire'));
   chiffres.append(bloc3(TERRITOIRES.length, 'territoires couverts'));
   bloc.append(chiffres);
@@ -284,7 +288,7 @@ function journal(type, terme) {
                  'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({
         type, terme: terme || null,
-        territoire: zone.selectedOptions[0] ? zone.selectedOptions[0].textContent : null,
+        territoire: zone.value !== '' && zone.selectedOptions[0] ? zone.selectedOptions[0].textContent : null,
       }),
     }).catch(() => {});
   } catch (e) { /* le journal ne doit jamais gêner la recherche */ }
@@ -292,11 +296,11 @@ function journal(type, terme) {
 
 function afficher() {
   const terme = q.value.trim();
-  const territoireId = Number(zone.value);
+  const territoireId = dest();
   const cat = categorie.value;
 
   // Rien de demandé : on reste sur l'accueil.
-  if (!terme && !cat && !specialisees.checked) {
+  if (!terme && !cat && !specialisees.checked && !origine.value) {
     accueil(territoireId);
     tracerRoutes();
     return;
@@ -305,6 +309,7 @@ function afficher() {
   journal('recherche', terme || cat || 'spécialisées');
 
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
+    .filter(b => !(origine.value && b.pays !== origine.value))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
     .map(b => ({ b, score: pertinence(b, terme) }))
     .filter(x => x.score > 0);
@@ -320,7 +325,7 @@ function afficher() {
   resume.replaceChildren();
   if (liste.length) {
     const h = elt('h2', '', 'titre-liste');
-    h.append(icone('boutique-specialisee'), document.createTextNode('Boutiques qui livrent vers ' + avecArticle(nomZone)));
+    h.append(icone('boutique-specialisee'), document.createTextNode('Boutiques qui livrent ' + versTxt(nomZone)));
     resume.append(h);
     const n = liste.length, c = confirmees;
     resume.append(elt('p', `${n} boutique${n > 1 ? 's' : ''} pour « ${terme || 'tous les univers'} »`
@@ -345,6 +350,30 @@ function afficher() {
   tracerRoutes();
 }
 
+/* Destination : celle que le visiteur a déjà choisie, sinon son lieu
+   (pays donné par Cloudflare), sinon rien. Jamais la Martinique par défaut. */
+const CODES = { MQ: 'martinique', GP: 'guadeloupe', GF: 'guyane', RE: 'reunion', YT: 'mayotte',
+  PM: 'saint pierre', BL: 'saint barthelemy', MF: 'saint martin', WF: 'wallis',
+  PF: 'polynesie', NC: 'caledonie' };
+function memoriserDest() {
+  try { zone.value === '' ? localStorage.removeItem('yoka_dest') : localStorage.setItem('yoka_dest', zone.value); } catch (e) {}
+}
+async function choisirDestination() {
+  let id = null;
+  try { id = localStorage.getItem('yoka_dest'); } catch (e) {}
+  if (id === null || !TERRITOIRES.some(t => String(t.id) === id)) {
+    id = null;
+    try {
+      const r = await fetch('/lieu');
+      const { pays } = r.ok ? await r.json() : {};
+      const mot = CODES[pays];
+      const t = mot && TERRITOIRES.find(x => propre(x.nom).includes(mot));
+      if (t) id = String(t.id);
+    } catch (e) { /* hors Cloudflare : pas de détection */ }
+  }
+  if (id !== null) zone.value = id;
+}
+
 async function demarrer() {
   try {
     const [terr, bout, livr] = await Promise.all([
@@ -361,6 +390,9 @@ async function demarrer() {
     BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
 
     for (const t of TERRITOIRES) zone.add(new Option(t.nom, t.id));
+    const pays = [...new Set(BOUTIQUES.map(b => b.pays).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    for (const p of pays) origine.add(new Option(p, p));
+    await choisirDestination();
     journal('visite');
     monterOrbite();
     const cats = [...new Set(BOUTIQUES.flatMap(b => b.categories || []))].sort((a, b) => a.localeCompare(b));
@@ -397,7 +429,8 @@ document.getElementById('accueil-lien').onclick = e => {
 document.getElementById('formulaire').onsubmit = e => { e.preventDefault(); afficher(); };
 document.getElementById('chercher').onclick = afficher;
 categorie.onchange = afficher;
-zone.onchange = afficher;
+zone.onchange = () => { memoriserDest(); afficher(); };
+origine.onchange = afficher;
 specialisees.onchange = afficher;
 demarrer();
 
