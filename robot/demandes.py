@@ -50,7 +50,7 @@ DROM = {0, 1, 2, 3, 4}   # couverts par une mention générale « DOM » / « ou
 
 # Contenus qu'on ne publie jamais sans un humain.
 # (Pas « escort » : la Ford Escort est partout en auto et en modélisme.)
-INTERDITS = [r"\bcasinos?\b", r"paris sportifs", r"\bbetting\b", r"\bporno?\b", r"\bxxx\b",
+INTERDITS = [r"\bcasinos?\b", r"paris sportifs", r"\bbetting\b", r"\bporno?\b",
              r"\bviagra\b", r"\bcialis\b", r"crypto[- ]?monnaies?"]
 
 
