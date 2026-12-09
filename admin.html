@@ -61,6 +61,24 @@ function tableau(titre, lignes, entetes) {
   return bloc;
 }
 
+function detail(titre, lignes, entetes) {
+  const bloc = document.createElement('div');
+  bloc.append(elt('h2', titre));
+  if (!lignes.length) { bloc.append(elt('p', 'Rien pour l’instant.', 'vide')); return bloc; }
+  const t = document.createElement('table');
+  const thead = document.createElement('thead'); const tr = document.createElement('tr');
+  for (const h of entetes) tr.append(elt('th', h));
+  thead.append(tr); t.append(thead);
+  const corps = document.createElement('tbody');
+  for (const l of lignes) {
+    const r = document.createElement('tr');
+    for (const v of l) r.append(elt('td', v));
+    corps.append(r);
+  }
+  t.append(corps); bloc.append(t);
+  return bloc;
+}
+
 // Marque ce navigateur : ses visites au site ne sont plus comptées.
 try { localStorage.setItem('yoka_moi', '1'); } catch (e) {}
 
@@ -145,6 +163,12 @@ async function charger() {
   contenu.append(tableau('Ce que les gens cherchent', compte(recherches, r => r.terme).slice(0, 25), ['Terme', 'Fois']));
   contenu.append(tableau('Clics vers les boutiques', compte(clics, c => (c.terme || '').split(' · ')[0]).slice(0, 25), ['Boutique', 'Clics']));
   contenu.append(tableau('Vers quel territoire', compte(lignes.filter(l => l.type !== 'clic'), l => l.territoire).slice(0, 12), ['Territoire', 'Fois']));
+  // Détail ligne par ligne : qui a cherché quoi, vers quel territoire (heure de la Martinique)
+  const heure = q => new Date(q).toLocaleString('fr-FR', { timeZone: 'America/Martinique',
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  contenu.append(detail('Dernières recherches (heure de Martinique)',
+    recherches.slice(0, 50).map(r => [heure(r.quand), r.terme || '—', r.territoire || '—']),
+    ['Quand', 'Terme', 'Territoire']));
   document.getElementById('quand').textContent =
     'Relevé du ' + new Date().toLocaleString('fr-FR') + ' — ' + lignes.length + ' lignes de journal.';
 }
