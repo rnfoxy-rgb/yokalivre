@@ -664,7 +664,13 @@ function afficher() {
     const st = statutVers(x.b, territoireId);
     // Une boutique d'outre-mer qui livre passe devant à pertinence égale (petit bonus, pour ne pas écraser la pertinence).
     const om = estOutreMer(x.b) && st !== 'exclu' ? 3 : 0;
-    return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + om + x.score + bonusAvis(x.b);
+    // Les boutiques qui ne livrent pas tombent toujours en bas.
+    if (st === 'exclu') return -100000 + x.score;
+    // D'abord la pertinence : une boutique qui contient vraiment le mot cherché
+    // (score ≥ 10) passe devant une boutique qui n'a que l'univers en commun,
+    // même si celle-ci est confirmée. Ensuite le statut de livraison.
+    const niveau = x.score >= 10 ? 20000 : 10000;
+    return niveau + (st === 'confirme' ? 1000 : st === 'declare' ? 500 : 0) + om + x.score + bonusAvis(x.b);
   };
   // Ordre : celles qui livrent d'abord (pertinentes, puis « pas sûr »), celles qui ne livrent pas tout en bas
   const nonLivre = x => statutVers(x.b, territoireId) === 'exclu' ? 1 : 0;
