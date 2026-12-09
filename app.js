@@ -128,9 +128,15 @@ function catalogueDoute(b, terme) {
   if (propre(b.mots_cles || '').split(' ').filter(Boolean).length < 5) return false;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
-  return !mots.some(mot => (synonyms[mot] || [mot]).some(f => {
+  const trouve = mot => (synonyms[mot] || [mot]).some(f => {
     const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g);
-  }));
+  });
+  if (!mots.some(trouve)) return true;
+  // Un seul mot en commun et un univers sans rapport : « batterie start stop »
+  // ne doit pas mettre une boutique de drones (batteries LiPo) devant les sites auto.
+  const cats = univers(mots);
+  if (cats.size && !mots.every(trouve) && !(b.categories || []).some(c => cats.has(c) || c === 'Généraliste')) return true;
+  return false;
 }
 
 function lienRecherche(b, terme) {
