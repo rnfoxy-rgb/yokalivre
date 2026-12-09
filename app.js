@@ -644,8 +644,8 @@ function afficher() {
 
   const rang = x => {
     const st = statutVers(x.b, territoireId);
-    // Une boutique d'outre-mer qui livre est mise devant : plus proche, souvent plus rapide.
-    const om = estOutreMer(x.b) && st !== 'exclu' ? 50 : 0;
+    // Une boutique d'outre-mer qui livre passe devant à pertinence égale (petit bonus, pour ne pas écraser la pertinence).
+    const om = estOutreMer(x.b) && st !== 'exclu' ? 3 : 0;
     return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + om + x.score + bonusAvis(x.b);
   };
   liste.sort((a, b) => rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
