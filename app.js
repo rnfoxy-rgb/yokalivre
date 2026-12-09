@@ -135,7 +135,7 @@ function catalogueDoute(b, terme) {
   // Un seul mot en commun et un univers sans rapport : « batterie start stop »
   // ne doit pas mettre une boutique de drones (batteries LiPo) devant les sites auto.
   const cats = univers(mots);
-  if (cats.size && !mots.every(trouve) && !(b.categories || []).some(c => cats.has(c) || c === 'Généraliste')) return true;
+  if (cats.size && !mots.every(trouve) && !(b.categories || []).some(c => cats.has(c))) return true;
   return false;
 }
 
