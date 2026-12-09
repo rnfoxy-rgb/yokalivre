@@ -731,7 +731,8 @@ function afficher() {
 const PAYS_CODES = { france: 'fr', 'etats unis': 'us', allemagne: 'de', 'royaume uni': 'gb', espagne: 'es',
   italie: 'it', belgique: 'be', 'pays bas': 'nl', suisse: 'ch', chine: 'cn', canada: 'ca', portugal: 'pt' };
 function codeDrapeau(nom) {
-  const n = propre(nom);
+  // « France (86) », « Allemagne (bientôt) » : le compteur ne fait pas partie du nom.
+  const n = propre(String(nom || '').replace(/\s*\([^)]*\)\s*$/, ''));
   for (const [c, mot] of Object.entries(CODES)) if (n.includes(mot)) return c.toLowerCase();
   return PAYS_CODES[n] || '';
 }
@@ -868,10 +869,20 @@ async function demarrer() {
       for (const p of om) g.append(new Option(p + ' (' + nb(p) + ')', p));
       origine.append(g);
     }
+    // Chaque pays avec son nombre de boutiques ; ceux qui n'en ont pas encore
+    // restent choisissables mais à la fin, marqués « bientôt ».
     const gp = document.createElement('optgroup');
     gp.label = 'Pays';
-    for (const p of pays) gp.append(new Option(p, p));
+    for (const p of pays.filter(x => nb(x) > 0)) gp.append(new Option(p + ' (' + nb(p) + ')', p));
     origine.append(gp);
+    const vides = pays.filter(x => nb(x) === 0);
+    if (vides.length) {
+      const gb = document.createElement('optgroup');
+      gb.label = 'Bientôt';
+      for (const p of vides) gb.append(new Option(p + ' (bientôt)', p));
+      origine.append(gb);
+    }
+    if (origine.options[0] && origine.options[0].value === '') origine.options[0].textContent = 'Tous les pays (' + BOUTIQUES.length + ')';
     await choisirDestination();
     majDrapeauSel(zone); majDrapeauSel(origine);
     journal('visite');
