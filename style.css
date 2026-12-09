@@ -212,6 +212,7 @@ button.primaire .ic{width:18px;height:18px}
 .sel-liste::-webkit-scrollbar{width:8px}
 .sel-liste::-webkit-scrollbar-thumb{background:var(--bouton);border-radius:8px}
 .sel-liste::-webkit-scrollbar-track{background:rgba(0,0,0,.06);border-radius:8px}
-#territoires button{padding:6px 8px;font-size:11px}
-#territoires{gap:5px}
-@media(max-width:640px){#territoires button{padding:9px 11px;font-size:12.5px}}
+#territoires{gap:3px}
+#territoires button{padding:6px 6px;font-size:10.5px}
+#territoires .drapeau{width:14px;height:10px;margin-right:4px}
+@media(max-width:640px){#territoires{gap:6px}#territoires button{padding:9px 11px;font-size:12.5px}#territoires .drapeau{width:16px;height:12px;margin-right:6px}}
