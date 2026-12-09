@@ -115,6 +115,19 @@ function pertinence(b, terme) {
   return direct;
 }
 
+// Catalogue connu (au moins 10 mots relevés) et AUCUN des mots tapés dedans : on ne le cache pas
+// (le vocabulaire relevé est court), mais on le range en bas, sous un séparateur.
+function catalogueDoute(b, terme) {
+  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
+  if (!mots.length) return false;
+  if (propre(b.mots_cles || '').split(' ').filter(Boolean).length < 10) return false;
+  const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
+  const dico = new Set(corpus.split(' '));
+  return !mots.some(mot => (synonyms[mot] || [mot]).some(f => {
+    const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g);
+  }));
+}
+
 function lienRecherche(b, terme) {
   if (!b.recherche_url) return null;
   try {
@@ -644,7 +657,7 @@ function afficher() {
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
     .filter(b => !origine.value || (origine.value === '__om' ? estOutreMer(b) : b.pays === origine.value))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
-    .map(b => ({ b, score: pertinence(b, terme) }))
+    .map(b => ({ b, score: pertinence(b, terme), doute: catalogueDoute(b, terme) }))
     .filter(x => x.score > 0);
 
   const rang = x => {
@@ -653,7 +666,7 @@ function afficher() {
     const om = estOutreMer(x.b) && st !== 'exclu' ? 3 : 0;
     return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + om + x.score + bonusAvis(x.b);
   };
-  liste.sort((a, b) => rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
+  liste.sort((a, b) => (a.doute - b.doute) || rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
 
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const confirmees = liste.filter(x => statutVers(x.b, territoireId) === 'confirme').length;
@@ -688,7 +701,14 @@ function afficher() {
     resultats.append(vide);
     return;
   }
-  for (const x of liste) resultats.append(fiche(x.b, terme, territoireId));
+  let sepose = false;
+  for (const x of liste) {
+    if (x.doute && !sepose) {
+      sepose = true;
+      resultats.append(elt('p', 'Pas sûr qu’elles aient cet article : leur catalogue ne le cite pas. À vérifier sur leur site.', 'compte'));
+    }
+    resultats.append(fiche(x.b, terme, territoireId));
+  }
   resultats.append(encartPub());
   tracerRoutes();
 }
