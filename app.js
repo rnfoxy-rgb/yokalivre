@@ -362,7 +362,7 @@ function fiche(b, terme, territoireId) {
   pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
   if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'hors-taxe');
   if (b.sur_place || (estOutreMer(b) && b.pays === nomZone)) pastille('sur place', 'type', 'boutique-locale');
-  else if (estOutreMer(b)) pastille('expédie depuis ' + (ILES_VOISINES.includes(b.pays) ? b.pays : avecArticle(b.pays)), 'eco', 'boutique-locale');
+  else if (estOutreMer(b) && st !== 'exclu') pastille('expédie depuis ' + (ILES_VOISINES.includes(b.pays) ? b.pays : avecArticle(b.pays)), 'eco', 'boutique-locale');
   if (b.partenaire_verifie) pastille('partenaire vérifié', '');
   corps.append(pastilles);
   const ra = resumeAvis(b); if (ra) corps.append(ra);
