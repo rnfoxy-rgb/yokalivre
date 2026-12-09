@@ -58,10 +58,12 @@ header p{color:var(--bandeau-second);margin:6px 0 0;max-width:520px;font-size:.8
 #orbit .avion{position:absolute;left:20.875%;top:23.6%;width:18.56%;height:auto;
   transform-origin:50% 50%;will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){#orbit .fond-bandeau{animation:none}}
-#territoires{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-width:560px}
-@media(max-width:860px){#territoires{justify-content:center;margin-left:auto;margin-right:auto}}
+#territoires{display:flex;flex-wrap:nowrap;gap:6px;max-width:1120px;margin:14px auto 0;overflow-x:auto;
+  justify-content:center;padding-bottom:4px;scrollbar-width:none}
+#territoires::-webkit-scrollbar{display:none}
+@media(max-width:1100px){#territoires{justify-content:flex-start}}
 #territoires button{color:var(--bandeau-texte);background:var(--pastille-fond);border:1px solid var(--pastille-bord);
-  border-radius:30px;font:600 11.5px/1 var(--police);padding:7px 11px;white-space:nowrap;cursor:pointer}
+  border-radius:30px;font:600 11px/1 var(--police);padding:7px 9px;white-space:nowrap;cursor:pointer;flex:none}
 #territoires button:hover{border-color:var(--accent-vif)}
 #territoires button[aria-pressed=true]{background:var(--accent-vif);color:var(--pastille-active-texte);border-color:var(--accent-vif)}
 
