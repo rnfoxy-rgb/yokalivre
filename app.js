@@ -421,7 +421,8 @@ function ouvrirProposition() {
     <label class="avis-champ">Adresse du site (https://…)
       <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
     <label class="avis-champ">Pays d’où il expédie (facultatif)
-      <input type="text" name="pays" maxlength="80" placeholder="Ex. : Allemagne"></label>
+      <input type="text" name="pays" maxlength="80" list="liste-pays" placeholder="Choisissez ou écrivez un pays (ex. : Allemagne)"></label>
+    <datalist id="liste-pays"></datalist>
     <fieldset><legend>Livré vers… (au moins une destination)</legend><div class="avis-terr"></div>
       <input type="text" name="autre" maxlength="120" placeholder="Autre destination (pays ou territoire), si elle n’est pas dans la liste"></fieldset>
     <label class="avis-champ">Votre e-mail, pour vous répondre
@@ -432,6 +433,9 @@ function ouvrirProposition() {
     <p class="avis-note">Votre e-mail sert uniquement à vous répondre au sujet de cette proposition. Il n’est jamais affiché.</p>
     <div class="avis-actions"><button type="button" class="annuler">Annuler</button><button type="submit" class="envoyer">Envoyer</button></div>
     <p class="avis-etat" role="status"></p>`;
+  // les pays déjà dans la liste de recherche sont proposés ; tout autre pays peut être écrit
+  const dl = f.querySelector('#liste-pays');
+  for (const o of origine.options) if (o.value) dl.append(new Option(o.value));
   const zt = f.querySelector('.avis-terr');
   for (const t of TERRITOIRES) {
     const l = document.createElement('label'); const i = document.createElement('input');
