@@ -339,6 +339,13 @@ function afficher() {
   resultats.replaceChildren();
   if (!liste.length) {
     const vide = elt('article');
+    if (origine.value && !BOUTIQUES.some(b => b.pays === origine.value)) {
+      vide.append(elt('h2', 'Pas encore de boutique référencée en ' + origine.value));
+      vide.append(elt('p', 'L’annuaire s’ouvre au monde pays par pays : les boutiques de ce pays qui livrent '
+        + versTxt(nomZone) + ' seront ajoutées après vérification. Essayez « Tous les pays » en attendant.', 'note'));
+      resultats.append(vide);
+      return;
+    }
     vide.append(elt('h2', 'Aucune boutique pour cette recherche'));
     vide.append(elt('p', 'Essayez d’ajouter le type de produit : « radiateur tucson » plutôt que « tucson » seul.', 'note'));
     if (terme) {
@@ -463,7 +470,12 @@ async function demarrer() {
     BOUTIQUES = bout.map(b => ({ ...b, livraisons: parBoutique.get(b.id) || [] }));
 
     for (const t of TERRITOIRES) zone.add(new Option(t.nom, t.id));
-    const pays = [...new Set(BOUTIQUES.map(b => b.pays).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    // Les pays où l'on vise des boutiques, même avant d'en avoir : le site est mondial.
+    const PAYS_VISES = ['France', 'Allemagne', 'Royaume-Uni', 'États-Unis', 'Espagne', 'Italie', 'Belgique',
+      'Pays-Bas', 'Suisse', 'Canada', 'Portugal', 'Chine'];
+    const nb = p => BOUTIQUES.filter(b => b.pays === p).length;
+    const pays = [...new Set([...PAYS_VISES, ...BOUTIQUES.map(b => b.pays).filter(Boolean)])]
+      .sort((a, b) => nb(b) - nb(a) || a.localeCompare(b));
     for (const p of pays) origine.add(new Option(p, p));
     await choisirDestination();
     majDrapeauSel(zone); majDrapeauSel(origine);
