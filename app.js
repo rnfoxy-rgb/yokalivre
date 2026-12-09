@@ -444,10 +444,14 @@ function ouvrirProposition() {
     if (d.get('site')) { dlg.close(); return; }
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
-      nature: d.get('nature'), nom: String(d.get('nom')).trim(), url: String(d.get('url')).trim(),
+      // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
+      nature: d.get('nature') === 'annonceur' ? 'publicite' : 'boutique',
+      nom: String(d.get('nom')).trim(), url: String(d.get('url')).trim(),
       pays: String(d.get('pays') || '').trim() || null,
-      territoires: d.getAll('terr').join(', ') || null,
-      contact: String(d.get('contact')).trim(), message: String(d.get('message') || '').trim() || null
+      territoires: d.getAll('terr').join(', ').slice(0, 300) || null,
+      contact: String(d.get('contact')).trim(),
+      message: ('[' + ({ vendeur: 'vendeur du site', visiteur: 'client qui connaît la boutique', annonceur: 'annonceur' }[d.get('nature')] || '') + ']'
+        + (String(d.get('message') || '').trim() ? ' ' + String(d.get('message')).trim() : '')).slice(0, 1000)
     };
     try {
       const r = await fetch(API + '/propositions', { method: 'POST',
