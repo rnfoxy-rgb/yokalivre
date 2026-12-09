@@ -109,13 +109,16 @@ const CAPS = {
 };
 let routes = null;
 
+const NOM_COURT = { 'Saint-Pierre-et-Miquelon': 'Saint-Pierre', 'Polynésie française': 'Polynésie',
+  'Nouvelle-Calédonie': 'N.-Calédonie', 'Wallis-et-Futuna': 'Wallis', 'Saint-Barthélemy': 'Saint-Barth' };
+
 function monterOrbite() {
   const liste = document.getElementById('territoires');
   if (!liste) return;
   TERRITOIRES.forEach(t => {
     const b = elt('button', '');
     const dr = drapeau(t.nom); if (dr) b.append(dr);
-    b.append(document.createTextNode(t.nom));
+    b.append(document.createTextNode(NOM_COURT[t.nom] || t.nom)); b.title = t.nom;
     b.type = 'button';
     b.onclick = () => { zone.value = String(t.id); memoriserDest(); majDrapeauSel(zone); afficher(); };
     liste.append(b);
