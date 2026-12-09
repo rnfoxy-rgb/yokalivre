@@ -388,22 +388,27 @@ function fiche(b, terme, territoireId) {
   art.append(corps);
 
   // ---- colonne 3 : l'action
-  const mot = terme.trim() || 'produit';
-  const interne = lienRecherche(b, mot);
+  // Sans mot tapé (on parcourt un univers), pas de recherche à faire : on ouvre la boutique
+  const sansMot = !terme.trim();
+  const mot = terme.trim();
+  const interne = sansMot ? null : lienRecherche(b, mot);
   const bloc = elt('div', '', 'bloc-action');
   const a = elt('a', '', 'primaire');
   a.target = '_blank'; a.rel = 'noopener noreferrer';
   if (interne) {
     a.href = interne;
     a.append(document.createTextNode('Chercher sur cette boutique'), icone('fleche'));
+  } else if (sansMot) {
+    a.href = b.url;
+    a.append(document.createTextNode('Voir la boutique'), icone('fleche'));
   } else {
     a.href = lienWeb(b, mot) || b.url;
     a.append(document.createTextNode('Chercher sur ce site'), icone('fleche'));
   }
-  suivreClic(a, b, 'recherche');
+  suivreClic(a, b, sansMot ? 'fiche' : 'recherche');
   bloc.append(a);
   bloc.append(boutonAvis(b));
-  if (!interne) bloc.append(elt('span', 'via Google', 'note'));
+  if (!interne && !sansMot) bloc.append(elt('span', 'via Google', 'note'));
   art.append(bloc);
 
   return art;
