@@ -312,6 +312,10 @@ function ouvrirAvis(b) {
   dlg.showModal();
 }
 
+// Boutique installée dans un territoire d'outre-mer (le champ pays porte alors
+// le nom du territoire) : l'« interdom », souvent plus rapide et sans métropole.
+const estOutreMer = b => !!b.pays && TERRITOIRES.some(t => t.nom === b.pays);
+
 function fiche(b, terme, territoireId) {
   const st = statutVers(b, territoireId);
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
@@ -342,7 +346,8 @@ function fiche(b, terme, territoireId) {
   else pastille('À vérifier', 'doute', 'livraison-declaree');
   pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
   if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'hors-taxe');
-  if (b.sur_place) pastille('sur place', 'type', 'boutique-locale');
+  if (b.sur_place || (estOutreMer(b) && b.pays === nomZone)) pastille('sur place', 'type', 'boutique-locale');
+  else if (estOutreMer(b)) pastille('expédie depuis ' + avecArticle(b.pays), 'eco', 'boutique-locale');
   if (b.partenaire_verifie) pastille('partenaire vérifié', '');
   corps.append(pastilles);
   const ra = resumeAvis(b); if (ra) corps.append(ra);
@@ -630,14 +635,16 @@ function afficher() {
   journal('recherche', terme || cat || 'spécialisées');
 
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
-    .filter(b => !(origine.value && b.pays !== origine.value))
+    .filter(b => !origine.value || (origine.value === '__om' ? estOutreMer(b) : b.pays === origine.value))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
     .map(b => ({ b, score: pertinence(b, terme) }))
     .filter(x => x.score > 0);
 
   const rang = x => {
     const st = statutVers(x.b, territoireId);
-    return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + x.score + bonusAvis(x.b);
+    // Une boutique d'outre-mer qui livre est mise devant : plus proche, souvent plus rapide.
+    const om = estOutreMer(x.b) && st !== 'exclu' ? 50 : 0;
+    return (st === 'confirme' ? 1000 : st === 'declare' ? 500 : st === 'exclu' ? -1000 : 0) + om + x.score + bonusAvis(x.b);
   };
   liste.sort((a, b) => rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
 
@@ -809,9 +816,23 @@ async function demarrer() {
     const PAYS_VISES = ['France', 'Allemagne', 'Royaume-Uni', 'États-Unis', 'Espagne', 'Italie', 'Belgique',
       'Pays-Bas', 'Suisse', 'Canada', 'Portugal', 'Chine'];
     const nb = p => BOUTIQUES.filter(b => b.pays === p).length;
+    const noms = new Set(TERRITOIRES.map(t => t.nom));
     const pays = [...new Set([...PAYS_VISES, ...BOUTIQUES.map(b => b.pays).filter(Boolean)])]
+      .filter(p => !noms.has(p))
       .sort((a, b) => nb(b) - nb(a) || a.localeCompare(b));
-    for (const p of pays) origine.add(new Option(p, p));
+    // Les boutiques installées outre-mer sont rangées à part, avec un choix « toutes ».
+    const om = [...new Set(BOUTIQUES.map(b => b.pays).filter(p => noms.has(p)))].sort((a, b) => a.localeCompare(b));
+    if (om.length) {
+      const g = document.createElement('optgroup');
+      g.label = 'Depuis les Outre-mer';
+      g.append(new Option('Toutes les boutiques d’outre-mer (' + BOUTIQUES.filter(estOutreMer).length + ')', '__om'));
+      for (const p of om) g.append(new Option(p + ' (' + nb(p) + ')', p));
+      origine.append(g);
+    }
+    const gp = document.createElement('optgroup');
+    gp.label = 'Pays';
+    for (const p of pays) gp.append(new Option(p, p));
+    origine.append(gp);
     await choisirDestination();
     majDrapeauSel(zone); majDrapeauSel(origine);
     journal('visite');
