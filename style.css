@@ -374,3 +374,7 @@ section:has(.accueil) .regle{display:none}
 footer a{color:inherit;font-weight:600}
 .dlg-avis .avis-notes label{border:0;padding:0;display:block}
 .dlg-avis textarea,.dlg-avis input{font:inherit}
+
+/* Carte « aucune boutique » : pas la grille des fiches (le texte était écrasé en colonne étroite sur téléphone). */
+article.vide{display:block !important}
+article.vide .note{margin:10px 0 16px;font-size:.95rem}

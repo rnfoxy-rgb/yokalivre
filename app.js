@@ -648,7 +648,7 @@ function afficher() {
 
   resultats.replaceChildren();
   if (!liste.length) {
-    const vide = elt('article');
+    const vide = elt('article', '', 'vide');
     if (origine.value && !BOUTIQUES.some(b => b.pays === origine.value)) {
       vide.append(elt('h2', 'Pas encore de boutique référencée en ' + origine.value));
       vide.append(elt('p', 'L’annuaire s’ouvre au monde pays par pays : les boutiques de ce pays qui livrent '
