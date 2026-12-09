@@ -208,3 +208,7 @@ button.primaire .ic{width:18px;height:18px}
 .sel-option[aria-selected="true"]{font-weight:700;background:rgba(88,232,214,.28)}
 @media(max-width:640px){.trajet .sel-bouton{padding:14px 26px 14px 9px;font-size:14px;gap:6px}.trajet .sel-bouton img{width:18px;height:13px}.trajet .sel-fleche{right:9px}.trajet .sel-liste{min-width:200px}}
 .trajet>div:last-of-type .sel-liste{left:auto;right:0}
+.sel-liste{overflow-y:scroll;scrollbar-width:thin;scrollbar-color:var(--bouton) transparent;overscroll-behavior:contain}
+.sel-liste::-webkit-scrollbar{width:8px}
+.sel-liste::-webkit-scrollbar-thumb{background:var(--bouton);border-radius:8px}
+.sel-liste::-webkit-scrollbar-track{background:rgba(0,0,0,.06);border-radius:8px}
