@@ -11,11 +11,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "inscriptions = traitement normal ; tri = rapport sur les boutiques déjà en base ; tri-applique = ajoute les univers manquants"
+        description: "inscriptions = traitement normal ; tri = rapport (lecture seule) sur les boutiques déjà en base"
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "tri-applique"]
+        options: ["inscriptions", "tri"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
         required: false
@@ -48,8 +48,6 @@ jobs:
           cd robot
           if [ "$MODE" = "tri" ]; then
             python3 tri.py
-          elif [ "$MODE" = "tri-applique" ]; then
-            python3 tri.py applique
           elif [ -n "$ESSAI" ]; then
             IFS='|' read -r U S M T <<< "$ESSAI"
             python3 demandes.py --essai "$U" "$S" "$M" "$T"
