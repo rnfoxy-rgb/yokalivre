@@ -529,6 +529,9 @@ function journal(type, terme) {
     if (q === '0') localStorage.removeItem('yoka_moi');
     else if (q !== null) localStorage.setItem('yoka_moi', '1');
     if (localStorage.getItem('yoka_moi')) return;
+    // les pages d'essai (xxx.yokalivre.pages.dev) et le poste local ne comptent jamais
+    if (/(^|\.)yokalivre\.pages\.dev$/.test(location.hostname) && location.hostname !== 'yokalivre.pages.dev') return;
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
     fetch(API + '/journal', {
       method: 'POST',
       headers: { apikey: CLE, Authorization: 'Bearer ' + CLE,
