@@ -51,6 +51,15 @@ header p{color:var(--bandeau-second);margin:6px 0 0;max-width:520px;font-size:.8
 /* ---------- Bandeau illustré et pastilles de territoires ---------- */
 #orbit{position:relative;width:100%;margin:0}
 #orbit img{display:block;width:100%;height:auto}
+/* Apparition en fondu du bandeau, puis l'avion arrive de la gauche et
+   flotte doucement. Une seule entrée, puis un balancement lent. */
+@keyframes apparition{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes avion-entree{from{opacity:0;transform:translate(-22%,14%) rotate(-3deg)}to{opacity:1;transform:none}}
+@keyframes avion-flotte{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-8%) rotate(-1.4deg)}}
+#orbit .fond-bandeau{animation:apparition 1.2s ease-out both}
+#orbit .avion{position:absolute;left:20.875%;top:23.6%;width:18.56%;height:auto;
+  animation:avion-entree 1.8s .5s cubic-bezier(.2,.7,.2,1) both,avion-flotte 6s 2.3s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#orbit .fond-bandeau,#orbit .avion{animation:none}}
 #territoires{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-width:560px}
 @media(max-width:860px){#territoires{justify-content:center;margin-left:auto;margin-right:auto}}
 #territoires button{color:var(--bandeau-texte);background:var(--pastille-fond);border:1px solid var(--pastille-bord);
