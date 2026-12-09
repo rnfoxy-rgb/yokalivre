@@ -109,13 +109,16 @@ const CAPS = {
 };
 let routes = null;
 
+const NOM_COURT = { 'Saint-Pierre-et-Miquelon': 'Saint-Pierre', 'Polynésie française': 'Polynésie',
+  'Nouvelle-Calédonie': 'N.-Calédonie', 'Wallis-et-Futuna': 'Wallis', 'Saint-Barthélemy': 'Saint-Barth' };
+
 function monterOrbite() {
   const liste = document.getElementById('territoires');
   if (!liste) return;
   TERRITOIRES.forEach(t => {
     const b = elt('button', '');
     const dr = drapeau(t.nom); if (dr) b.append(dr);
-    b.append(document.createTextNode(t.nom));
+    b.append(document.createTextNode(NOM_COURT[t.nom] || t.nom)); b.title = t.nom;
     b.type = 'button';
     b.onclick = () => { zone.value = String(t.id); memoriserDest(); majDrapeauSel(zone); afficher(); };
     liste.append(b);
@@ -130,15 +133,26 @@ function monterOrigines() {
   const rang = document.getElementById('origines');
   if (!rang) return;
   rang.append(elt('span', 'Je cherche dans', 'rang-titre'));
-  for (const opt of origine.options) {
+  const nb = p => BOUTIQUES.filter(b => b.pays === p).length;
+  const bouton = opt => {
     const b = elt('button', ''); b.type = 'button'; b.dataset.v = opt.value;
     const d = opt.value ? drapeau(opt.textContent) : null; if (d) b.append(d);
     b.append(document.createTextNode(opt.value ? opt.textContent : 'Tous les pays'));
     b.onclick = () => { origine.value = opt.value; majDrapeauSel(origine); afficher(); };
-    rang.append(b);
-  }
+    return b;
+  };
+  for (const opt of origine.options) if (opt.value === '' || nb(opt.value) > 0) rang.append(bouton(opt));
+  const autres = elt('button', 'Autres pays ▾'); autres.type = 'button'; autres.dataset.v = '__autres';
+  autres.onclick = () => {
+    const b = origine.parentElement.querySelector('.sel-bouton');
+    b.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => b.click(), 250);
+  };
+  rang.append(autres);
   const tr = document.getElementById('territoires');
   if (tr && !tr.querySelector('.rang-titre')) tr.prepend(elt('span', 'Livré à', 'rang-titre'));
+  // Si une rangée dépasse quand même (petit écran), un fondu à droite montre qu'on peut la faire défiler.
+  const fondu = el => { const f = () => el.classList.toggle('deborde', el.scrollLeft + el.clientWidth < el.scrollWidth - 4); el.addEventListener('scroll', f); addEventListener('resize', f); setTimeout(f, 300); setTimeout(f, 1500); };
+  [rang, tr].forEach(el => el && fondu(el));
 }
 function marquerOrigines() {
   document.querySelectorAll('#origines button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === origine.value)));

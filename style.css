@@ -214,3 +214,7 @@ button.primaire .ic{width:18px;height:18px}
 .sel-liste::-webkit-scrollbar-track{background:rgba(0,0,0,.06);border-radius:8px}
 #origines{margin-top:10px}
 .rang-titre{flex:none;align-self:center;color:var(--bandeau-second);font:700 11px/1 var(--police);letter-spacing:.08em;text-transform:uppercase;padding-right:2px}
+#territoires button,#origines button{padding:6px 8px;font-size:11px}
+#territoires,#origines{gap:5px}
+#territoires.deborde,#origines.deborde{-webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);mask-image:linear-gradient(90deg,#000 90%,transparent)}
+@media(max-width:640px){#territoires button,#origines button{padding:9px 11px;font-size:12.5px}}
