@@ -105,7 +105,8 @@ form.recherche{display:grid;gap:12px;grid-template-columns:1fr 170px}
 .chiffres span{font-size:.85rem;color:var(--texte-doux)}
 .erreur{background:var(--non-fond);border:1px solid var(--non-bord);color:var(--non-texte);
   border-radius:12px;padding:15px;font-size:.92rem}
-footer{text-align:center;color:var(--texte-doux);font-size:.82rem;padding:0 20px 40px}
+footer{width:min(94%,720px);margin:0 auto 40px;text-align:center;color:var(--texte);font-size:.82rem;padding:10px 18px;
+  background:color-mix(in srgb,var(--carte) 88%,transparent);border-radius:14px}
 
 
 /* ===== Fiches boutique : vignette, contenu, action ================= */
