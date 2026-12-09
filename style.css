@@ -358,3 +358,17 @@ section:has(.accueil) .regle{display:none}
 .avis-actions .envoyer{background:#14648F;border-color:#14648F;color:#fff;font-weight:700}
 .avis-actions .envoyer:disabled{opacity:.5}
 .avis-etat{min-height:1.2em;margin:8px 0 0;font-size:.88rem;color:#742B54}
+
+/* ===== Proposer un site ===== */
+.proposer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0 4px;padding:16px 18px;border-radius:14px;background:#EAF5F7}
+.proposer div{display:grid;gap:3px}
+.proposer strong{color:#0A2343}
+.proposer span{font-size:.88rem;color:#334B60}
+.proposer-bouton{flex:none;background:#14648F;border-color:#14648F;color:#fff;font-weight:700;min-height:44px;padding:0 18px}
+.proposer-bouton:hover{background:#0f5278}
+@media(max-width:640px){.proposer{flex-direction:column;align-items:stretch}.proposer-bouton{width:100%}}
+.avis-terr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.avis-terr label{display:flex;gap:6px;align-items:center;font-size:.88rem;padding:6px 8px;border:1px solid #C2D2DE;border-radius:9px;cursor:pointer}
+.avis-terr input{width:auto;accent-color:#14648F}
+.dlg-avis{max-height:90vh;overflow-y:auto}
+footer a{color:inherit;font-weight:600}

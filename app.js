@@ -390,6 +390,81 @@ function encartPub() {
   return bloc;
 }
 
+/* ---------- Proposer son site ----------
+   Formulaire ouvert à tous (vendeur, visiteur, annonceur). Il écrit dans la table
+   « propositions », jamais lisible publiquement. Proposer un site ne change pas le classement. */
+function encartProposer() {
+  const bloc = elt('div', '', 'proposer');
+  const txt = elt('div');
+  txt.append(elt('strong', 'Vous vendez en ligne, ou vous connaissez une boutique qui livre loin ?'),
+    elt('span', 'Proposez un site : c’est gratuit et cela ne change pas le classement. Une boutique n’est « confirmée » que si une source le prouve.'));
+  const bt = elt('button', 'Proposer un site', 'proposer-bouton'); bt.type = 'button';
+  bt.addEventListener('click', ouvrirProposition);
+  bloc.append(txt, bt);
+  return bloc;
+}
+function ouvrirProposition() {
+  let dlg = document.getElementById('dlg-avis');
+  if (dlg) dlg.remove();
+  dlg = document.createElement('dialog'); dlg.id = 'dlg-avis'; dlg.className = 'dlg-avis';
+  const f = document.createElement('form'); f.method = 'dialog';
+  f.innerHTML = `
+    <h3>Proposer un site</h3>
+    <p class="avis-aide">Nous le relisons, puis nous vérifions ce qu’il livre avant de l’afficher.</p>
+    <fieldset><legend>Vous êtes…</legend>
+      <label><input type="radio" name="nature" value="vendeur" required> Le vendeur de ce site</label>
+      <label><input type="radio" name="nature" value="visiteur"> Un client qui connaît cette boutique</label>
+      <label><input type="radio" name="nature" value="annonceur"> Un service qui veut faire de la publicité</label>
+    </fieldset>
+    <label class="avis-champ">Nom du site ou du service
+      <input type="text" name="nom" required maxlength="120"></label>
+    <label class="avis-champ">Adresse du site (https://…)
+      <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
+    <label class="avis-champ">Pays d’où il expédie (facultatif)
+      <input type="text" name="pays" maxlength="80" placeholder="Ex. : Allemagne"></label>
+    <fieldset><legend>Territoires desservis (facultatif)</legend><div class="avis-terr"></div></fieldset>
+    <label class="avis-champ">Votre e-mail, pour vous répondre
+      <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
+    <label class="avis-champ">Message (facultatif)
+      <textarea name="message" maxlength="600" rows="3"></textarea></label>
+    <input type="text" name="site" tabindex="-1" autocomplete="off" class="miel" aria-hidden="true">
+    <p class="avis-note">Votre e-mail sert uniquement à vous répondre au sujet de cette proposition. Il n’est jamais affiché.</p>
+    <div class="avis-actions"><button type="button" class="annuler">Annuler</button><button type="submit" class="envoyer">Envoyer</button></div>
+    <p class="avis-etat" role="status"></p>`;
+  const zt = f.querySelector('.avis-terr');
+  for (const t of TERRITOIRES) {
+    const l = document.createElement('label'); const i = document.createElement('input');
+    i.type = 'checkbox'; i.name = 'terr'; i.value = t.nom; l.append(i, document.createTextNode(' ' + t.nom)); zt.append(l);
+  }
+  const etat = f.querySelector('.avis-etat');
+  f.querySelector('.annuler').onclick = () => dlg.close();
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = new FormData(f);
+    if (d.get('site')) { dlg.close(); return; }
+    const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
+    const corps = {
+      nature: d.get('nature'), nom: String(d.get('nom')).trim(), url: String(d.get('url')).trim(),
+      pays: String(d.get('pays') || '').trim() || null,
+      territoires: d.getAll('terr').join(', ') || null,
+      contact: String(d.get('contact')).trim(), message: String(d.get('message') || '').trim() || null
+    };
+    try {
+      const r = await fetch(API + '/propositions', { method: 'POST',
+        headers: { apikey: CLE, Authorization: 'Bearer ' + CLE, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify(corps) });
+      if (!r.ok) throw new Error(r.status);
+      f.innerHTML = '<h3>Merci !</h3><p>Votre proposition est bien reçue. Nous la regardons et nous vous répondons par e-mail si besoin.</p><div class="avis-actions"><button type="button" class="envoyer">Fermer</button></div>';
+      f.querySelector('.envoyer').onclick = () => dlg.close();
+    } catch (err) {
+      etat.textContent = 'Impossible d’envoyer pour le moment. Réessayez plus tard.'; bt.disabled = false;
+    }
+  });
+  dlg.append(f); document.body.append(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.showModal();
+}
+
 function accueil(territoireId) {
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const versIci = BOUTIQUES.filter(b => statutVers(b, territoireId) === 'confirme').length;
@@ -428,6 +503,7 @@ function accueil(territoireId) {
   bloc.append(conf);
   resultats.append(bloc);
   resultats.append(encartPub());
+  resultats.append(encartProposer());
 }
 
 // Journal d'usage anonyme : un compteur, rien d'autre. Ni cookie,
@@ -632,6 +708,8 @@ async function choisirDestination() {
   }
   if (id !== null) zone.value = id;
 }
+
+document.addEventListener('click', e => { if (e.target && e.target.id === 'proposer') { e.preventDefault(); ouvrirProposition(); } });
 
 async function demarrer() {
   try {
