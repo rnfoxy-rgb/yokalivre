@@ -61,6 +61,9 @@ function tableau(titre, lignes, entetes) {
   return bloc;
 }
 
+// Marque ce navigateur : ses visites au site ne sont plus comptées.
+try { localStorage.setItem('yoka_moi', '1'); } catch (e) {}
+
 async function charger() {
   document.getElementById('cartes').textContent = '';
   document.getElementById('contenu').textContent = '';

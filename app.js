@@ -328,6 +328,12 @@ function accueil(territoireId) {
 // si le site sert à quelqu'un.
 function journal(type, terme) {
   try {
+    // Les visites de l'éditeur ne comptent pas : ce navigateur est marqué
+    // dès qu'il ouvre la page admin (ou /?moi). /?moi=0 retire la marque.
+    const q = new URLSearchParams(location.search).get('moi');
+    if (q === '0') localStorage.removeItem('yoka_moi');
+    else if (q !== null) localStorage.setItem('yoka_moi', '1');
+    if (localStorage.getItem('yoka_moi')) return;
     fetch(API + '/journal', {
       method: 'POST',
       headers: { apikey: CLE, Authorization: 'Bearer ' + CLE,
