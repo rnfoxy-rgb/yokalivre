@@ -75,7 +75,7 @@
   --eco-bord:         #8BCDA9;
 
   /* --- Les polices ------------------------------------------------ */
-  --police:      system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police:      "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --police-logo: "Trebuchet MS", system-ui, sans-serif;
 
 }

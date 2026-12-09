@@ -208,3 +208,36 @@ button.primaire .ic{width:18px;height:18px}
 .sel-option[aria-selected="true"]{font-weight:700;background:rgba(88,232,214,.28)}
 @media(max-width:640px){.trajet .sel-bouton{padding:14px 26px 14px 9px;font-size:14px;gap:6px}.trajet .sel-bouton img{width:18px;height:13px}.trajet .sel-fleche{right:9px}.trajet .sel-liste{min-width:200px}}
 .trajet>div:last-of-type .sel-liste{left:auto;right:0}
+
+.pub{margin:22px 0 0;padding:16px;border:1px dashed var(--bordure);border-radius:16px;background:color-mix(in srgb,var(--carte) 92%,transparent)}
+.pub-tete{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pub-etiquette{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--bouton);color:var(--bandeau-texte)}
+.pub-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.pub-carte{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--bordure);border-radius:12px;text-decoration:none;color:inherit;background:var(--carte)}
+.pub-carte b{color:var(--bouton)}
+.pub-carte span{font-size:.88rem;color:var(--texte-doux)}
+.pub-carte:hover{border-color:var(--bouton)}
+.pub-note{margin:10px 0 0;font-size:.8rem;color:var(--texte-doux)}
+.sel-liste{overflow-y:scroll;scrollbar-width:thin;scrollbar-color:var(--bouton) transparent;overscroll-behavior:contain}
+.sel-liste::-webkit-scrollbar{width:8px}
+.sel-liste::-webkit-scrollbar-thumb{background:var(--bouton);border-radius:8px}
+.sel-liste::-webkit-scrollbar-track{background:rgba(0,0,0,.06);border-radius:8px}
+#territoires{gap:3px}
+#territoires button{padding:6px 6px;font-size:10.5px}
+#territoires .drapeau{width:14px;height:10px;margin-right:4px}
+@media(max-width:640px){#territoires{gap:6px}#territoires button{padding:9px 11px;font-size:12.5px}#territoires .drapeau{width:16px;height:12px;margin-right:6px}}
+.pub-image{display:block;width:100%;height:auto;aspect-ratio:600/340;object-fit:cover;border-radius:9px;margin-bottom:6px;background:rgba(88,232,214,.12)}
+.pub-carte{overflow:hidden}
+
+.pub-carte:has(.pub-visuel){padding:0}
+.pub-visuel{position:relative}
+.pub-visuel .pub-image{margin:0;border-radius:0}
+.pub-legende{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:2px;padding:28px 12px 10px;background:linear-gradient(to top,rgba(5,20,40,.92) 0%,rgba(5,20,40,.7) 55%,rgba(5,20,40,0) 100%)}
+.pub-carte .pub-legende b{color:#fff;font-size:1rem}
+.pub-carte .pub-legende span{color:rgba(255,255,255,.92);font-size:.8rem;line-height:1.3}
+
+/* cases chiffres en badges compacts, sur une ligne */
+.chiffres{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 12px}
+.chiffres div{display:inline-flex;align-items:baseline;gap:7px;padding:7px 13px;border-radius:999px;border-radius:999px}
+.chiffres b{display:inline;font-size:1.15rem;line-height:1}
+.chiffres span{font-size:.82rem}
