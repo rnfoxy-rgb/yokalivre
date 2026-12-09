@@ -109,13 +109,16 @@ const CAPS = {
 };
 let routes = null;
 
+const NOM_COURT = { 'Saint-Pierre-et-Miquelon': 'Saint-Pierre', 'Polynésie française': 'Polynésie',
+  'Nouvelle-Calédonie': 'N.-Calédonie', 'Wallis-et-Futuna': 'Wallis', 'Saint-Barthélemy': 'Saint-Barth' };
+
 function monterOrbite() {
   const liste = document.getElementById('territoires');
   if (!liste) return;
   TERRITOIRES.forEach(t => {
     const b = elt('button', '');
     const dr = drapeau(t.nom); if (dr) b.append(dr);
-    b.append(document.createTextNode(t.nom));
+    b.append(document.createTextNode(NOM_COURT[t.nom] || t.nom)); b.title = t.nom;
     b.type = 'button';
     b.onclick = () => { zone.value = String(t.id); memoriserDest(); majDrapeauSel(zone); afficher(); };
     liste.append(b);
@@ -255,9 +258,9 @@ function fiche(b, terme, territoireId) {
 /* Encart publicitaire : réexpéditeurs. Toujours marqué « Publicité », toujours
    séparé de la liste (qui reste classée sur la livraison confirmée). */
 const REEXPEDITEURS = [
-  { nom: 'ColisExpat', url: 'https://www.colisexpat.com/', texte: 'Reçoit vos achats en Europe et vous les renvoie en outre-mer.' },
-  { nom: 'Easy Delivery', url: 'https://www.easy-delivery.com/', texte: 'Réexpédition depuis la France vers la Martinique, la Guadeloupe, la Réunion…' },
-  { nom: 'MyUS', url: 'https://www.myus.com/', texte: 'Une adresse aux États-Unis pour acheter là-bas, puis envoi vers chez vous.' },
+  { nom: 'ColisExpat', image: 'pub-colisexpat.webp', url: 'https://www.colisexpat.com/', texte: 'Reçoit vos achats en Europe et vous les renvoie en outre-mer.' },
+  { nom: 'Easy Delivery', image: 'pub-easydelivery.webp', url: 'https://www.easy-delivery.com/', texte: 'Réexpédition depuis la France vers la Martinique, la Guadeloupe, la Réunion…' },
+  { nom: 'MyUS', image: 'pub-myus.webp', url: 'https://www.myus.com/', texte: 'Une adresse aux États-Unis pour acheter là-bas, puis envoi vers chez vous.' },
 ];
 function encartPub() {
   const bloc = elt('aside', '', 'pub');
@@ -270,6 +273,12 @@ function encartPub() {
   for (const r of REEXPEDITEURS) {
     const a = elt('a', '', 'pub-carte');
     a.href = r.url; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer';
+    if (r.image) {
+      const im = document.createElement('img');
+      im.src = r.image; im.alt = ''; im.loading = 'lazy'; im.width = 600; im.height = 340; im.className = 'pub-image';
+      im.onerror = () => im.remove();   // tant que l'image n'existe pas, la carte reste sans image
+      a.append(im);
+    }
     a.append(elt('b', r.nom), elt('span', r.texte));
     a.addEventListener('click', () => journal('clic', r.nom + ' · publicité'));
     liste.append(a);
@@ -439,6 +448,17 @@ function majDrapeauSel(select) {
     const ouvrir = () => {
       document.querySelectorAll('.sel-liste').forEach(l => { l.hidden = true; });
       liste.hidden = false; bouton.setAttribute('aria-expanded', 'true');
+      // La liste ne doit jamais dépasser de l'écran : on la plafonne à la place disponible,
+      // et on l'ouvre vers le haut s'il y a plus de place au-dessus.
+      const br = bouton.getBoundingClientRect();
+      const bas = innerHeight - br.bottom - 14, haut = br.top - 14;
+      if (bas < 240 && haut > bas) {
+        liste.style.top = 'auto'; liste.style.bottom = 'calc(100% + 4px)';
+        liste.style.maxHeight = Math.min(320, haut) + 'px';
+      } else {
+        liste.style.top = ''; liste.style.bottom = '';
+        liste.style.maxHeight = Math.min(320, Math.max(160, bas)) + 'px';
+      }
       const cur = liste.querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
     };
     bouton.onclick = () => liste.hidden ? ouvrir() : fermer();
