@@ -414,19 +414,22 @@ demarrer();
   if (!avion || !cadre || !avion.animate) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const BASE = { x: 482, y: 162, k: 1 };                    // centre de l'avion au repos
+  const REF = { x: 482, y: 162 };                            // où l'image de l'avion est posée
+  const BASE = { x: 797, y: 259, k: 0.22, globe: true };    // le globe : il en part et y revient
   const ILES = [
     { x: 145,  y: 168 }, { x: 241,  y: 318 },               // à gauche du globe
     { x: 1264, y: 160 }, { x: 1371, y: 318 }, { x: 1466, y: 232 },  // à droite
   ].map(p => ({ ...p, k: 0.5 }));
 
   let ici = { ...BASE, sens: 1 };
+  avion.style.transform = pose(BASE, 1, 0);   // l'avion attend dans le globe
+  avion.style.opacity = 0;
   let derniere = -1;
   const attendre = ms => new Promise(r => setTimeout(r, ms));
 
   function pose(p, sens, angle) {
     const f = cadre.clientWidth / 1600;
-    return `translate(${(p.x - BASE.x) * f}px, ${(p.y - BASE.y) * f}px) rotate(${angle}deg) scale(${sens * p.k}, ${p.k})`;
+    return `translate(${(p.x - REF.x) * f}px, ${(p.y - REF.y) * f}px) rotate(${angle}deg) scale(${sens * p.k}, ${p.k})`;
   }
 
   async function voler(vers) {
@@ -437,13 +440,14 @@ demarrer();
     const mi = { x: (ici.x + vers.x) / 2, y: Math.min(ici.y, vers.y) - 50, k: (ici.k + vers.k) / 2 };
     const duree = 2600 + Math.random() * 1400;
     const a = avion.animate([
-      { transform: pose(ici, ici.sens, 0) },
-      { transform: pose(ici, sens, 0), offset: .12, easing: 'ease-in-out' },
-      { transform: pose(mi, sens, angle), offset: .55 },
-      { transform: pose(vers, sens, 0), offset: 1 },
+      { transform: pose(ici, ici.sens, 0), opacity: ici.globe ? 0 : 1 },
+      { transform: pose(ici, sens, 0), opacity: 1, offset: .14, easing: 'ease-in-out' },
+      { transform: pose(mi, sens, angle), opacity: 1, offset: .55 },
+      { transform: pose(vers, sens, 0), opacity: vers.globe ? 0 : 1, offset: 1 },
     ], { duration: duree, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' });
     await a.finished;
     avion.style.transform = pose(vers, sens, 0);
+    avion.style.opacity = vers.globe ? 0 : 1;
     a.cancel();
     ici = { ...vers, sens };
   }
