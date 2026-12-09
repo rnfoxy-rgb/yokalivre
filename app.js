@@ -325,7 +325,7 @@ function accueil(territoireId) {
     ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques livrent en outre-mer', 'colis', 't1')
     : bloc3(versIci, (versIci > 1 ? 'boutiques livrent ' : 'boutique livre ') + versTxt(nomZone), 'colis', 't1'));
   chiffres.append(bloc3(BOUTIQUES.length, 'boutiques vérifiées une par une', 'loupe', 't2'));
-  chiffres.append(bloc3(TERRITOIRES.length, 'territoires d’outre-mer, de l’Atlantique au Pacifique', 'globe', 't3', true));
+  chiffres.append(bloc3(TERRITOIRES.length, 'territoires d’outre-mer', 'globe', 't3', true));
   // compteur : on monte de 0 à la valeur quand la case apparaît
   const monter = nb => {
     const cible = Number(nb.dataset.n); const t0 = performance.now();
