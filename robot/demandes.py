@@ -99,8 +99,10 @@ def classe_mots(texte, lex):
         if touches:
             if m not in gardes:
                 gardes.append(m)
+                # Un mot propre à un seul univers (« traxxas ») pèse 1 ;
+                # un mot partagé (« pièces », « moteur », « câble ») se divise.
                 for u in touches:
-                    poids[u] = poids.get(u, 0) + 1
+                    poids[u] = poids.get(u, 0) + 1 / len(touches)
         elif m not in jetes:
             jetes.append(m)
     univers = sorted(poids.items(), key=lambda x: -x[1])
@@ -117,7 +119,11 @@ def choisit_univers(univers):
     if not univers:
         return []
     haut = univers[0][1]
-    retenus = [u for u, n in univers if n >= 2 and n >= haut * 0.4] or [univers[0][0]]
+    retenus = [u for u, n in univers if n >= 1.5 and n >= haut * 0.5]
+    if not retenus:
+        # Trop peu de mots pour trancher : on ne garde un univers que s'il est seul en tête.
+        ex = [u for u, n in univers if n == haut]
+        retenus = ex if len(ex) == 1 else []
     for u, permis in EXCLUSIF.items():
         if u in retenus:
             retenus = [x for x in retenus if x in permis]
@@ -128,7 +134,9 @@ def disperse(gardes, univers):
     """Bourrage : des mots qui partent dans tous les sens (iphone, robe, pneu, lego…)."""
     if len(gardes) < 4 or not univers:
         return False
-    return len(univers) >= 6 and univers[0][1] < len(gardes) * 0.5
+    forts = [u for u, n in univers if n >= 1]
+    total = sum(n for _, n in univers)
+    return len(forts) >= 5 and univers[0][1] < total * 0.35
 
 
 # --------------------------------------------------------------------------
@@ -199,6 +207,8 @@ def examine(p, lex, hotes_connus, noms_connus):
     cats = choisit_univers(univers)
     if not gardes:
         raisons.append("aucun mot-clé reconnu par le moteur (à ajouter au lexique ?)")
+    elif not cats:
+        raisons.append("pas assez de mots-clés pour choisir un univers")
     if disperse(gardes, univers):
         raisons.append("mots-clés dans tous les univers à la fois : bourrage possible")
     elif len(cats) > MAX_UNIVERS:
