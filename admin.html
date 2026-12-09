@@ -64,6 +64,46 @@ function tableau(titre, lignes, entetes) {
 // Marque ce navigateur : ses visites au site ne sont plus comptées.
 try { localStorage.setItem('yoka_moi', '1'); } catch (e) {}
 
+function courbe(visites, recherches) {
+  const J = 14, NS = 'http://www.w3.org/2000/svg';
+  const cle = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const jours = [];
+  for (let i = J - 1; i >= 0; i--) jours.push(new Date(Date.now() - i * 86400e3));
+  const serie = liste => {
+    const m = new Map();
+    for (const l of liste) { const k = cle(new Date(l.quand)); m.set(k, (m.get(k) || 0) + 1); }
+    return jours.map(d => m.get(cle(d)) || 0);
+  };
+  const a = serie(visites), b = serie(recherches);
+  const max = Math.max(3, ...a, ...b);
+  const W = 560, H = 190, g = 34, d = 12, bas = H - 28, haut = 12;
+  const x = i => g + i * (W - g - d) / (J - 1);
+  const y = v => bas - v * (bas - haut) / max;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.style.cssText = 'width:100%;max-width:560px;background:var(--fiche);border:1px solid var(--bordure);border-radius:12px';
+  const el = (t, at, txt) => { const e = document.createElementNS(NS, t);
+    for (const k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; svg.append(e); };
+  for (let v = 0; v <= max; v += Math.ceil(max / 4)) {
+    el('line', { x1: g, x2: W - d, y1: y(v), y2: y(v), stroke: 'currentColor', 'stroke-opacity': .12 });
+    el('text', { x: g - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 10, fill: 'currentColor', 'fill-opacity': .6 }, v);
+  }
+  jours.forEach((dt, i) => { if (i % 2 === (J - 1) % 2)
+    el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor', 'fill-opacity': .6 },
+      String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0')); });
+  const trace = (vals, couleur) => {
+    el('polyline', { points: vals.map((v, i) => x(i) + ',' + y(v)).join(' '), fill: 'none', stroke: couleur, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+    vals.forEach((v, i) => el('circle', { cx: x(i), cy: y(v), r: 3, fill: couleur }));
+  };
+  trace(b, '#c47a1d'); trace(a, '#1f6f8b');
+  const bloc = document.createElement('div');
+  bloc.append(elt('h2', 'Courbe des 14 derniers jours'), svg);
+  const leg = elt('p', null, 'vide');
+  leg.innerHTML = '<span style="color:#1f6f8b">●</span> visites &nbsp; <span style="color:#c47a1d">●</span> recherches';
+  bloc.append(leg);
+  return bloc;
+}
+
 async function charger() {
   document.getElementById('cartes').textContent = '';
   document.getElementById('contenu').textContent = '';
@@ -98,6 +138,7 @@ async function charger() {
   };
 
   const contenu = document.getElementById('contenu');
+  contenu.append(courbe(visites, recherches));
   contenu.append(tableau('Visites par jour', compte(visites, v => jour(v.quand)).slice(0, 14), ['Jour', 'Visites']));
   contenu.append(tableau('Ce que les gens cherchent', compte(recherches, r => r.terme).slice(0, 25), ['Terme', 'Fois']));
   contenu.append(tableau('Vers quel territoire', compte(lignes, l => l.territoire).slice(0, 12), ['Territoire', 'Fois']));
