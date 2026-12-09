@@ -274,12 +274,16 @@ function encartPub() {
     const a = elt('a', '', 'pub-carte');
     a.href = r.url; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer';
     if (r.image) {
+      const vis = elt('div', '', 'pub-visuel');
       const im = document.createElement('img');
       im.src = r.image; im.alt = ''; im.loading = 'lazy'; im.width = 600; im.height = 340; im.className = 'pub-image';
-      im.onerror = () => im.remove();   // tant que l'image n'existe pas, la carte reste sans image
-      a.append(im);
+      im.onerror = () => { vis.remove(); a.append(elt('b', r.nom), elt('span', r.texte)); };   // sans image : carte texte seule
+      vis.append(im, elt('div', '', 'pub-legende'));
+      vis.lastChild.append(elt('b', r.nom), elt('span', r.texte));
+      a.append(vis);
+    } else {
+      a.append(elt('b', r.nom), elt('span', r.texte));
     }
-    a.append(elt('b', r.nom), elt('span', r.texte));
     a.addEventListener('click', () => journal('clic', r.nom + ' · publicité'));
     liste.append(a);
   }
