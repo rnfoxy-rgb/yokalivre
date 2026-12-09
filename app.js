@@ -122,6 +122,25 @@ function pertinence(b, terme) {
 
 // Catalogue connu (au moins 5 mots relevés) et AUCUN des mots tapés dedans : on ne le cache pas
 // (le vocabulaire relevé est court), mais on le range en bas, sous un séparateur.
+// Hors sujet : le mot cherché appartient à un univers (ex. « short » → Mode),
+// la boutique n'a pas cet univers et son catalogue ne cite pas le mot.
+// Elle n'est pas affichée du tout (Fnac pour « short »).
+function horsSujet(b, terme) {
+  const mots = expressions(propre(terme)).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
+  if (!mots.length) return false;
+  // Les vraies places de marché (Amazon, eBay) vendent de tout
+  if (/\bmarketplace\b/.test(propre(b.mots_cles || ''))) return false;
+  const cats = univers(mots);
+  for (const k of [...cats.keys()]) for (const e of (EXCLUSIF[k] || [])) cats.set(e, 1);
+  if (!cats.size || (b.categories || []).some(c => cats.has(c))) return false;
+  const corpus = propre(b.nom + ' ' + (b.mots_cles || ''));
+  const dico = new Set(corpus.split(' '));
+  const cite = mot => (synonyms[mot] || [mot]).some(f => {
+    const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g);
+  });
+  return !mots.some(cite);
+}
+
 function catalogueDoute(b, terme) {
   const mots = expressions(propre(terme)).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
   if (!mots.length) return false;
@@ -671,7 +690,7 @@ function afficher() {
     .filter(b => !origine.value || (origine.value === '__om' ? estOutreMer(b) : b.pays === origine.value))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
     .map(b => ({ b, score: pertinence(b, terme), doute: catalogueDoute(b, terme) }))
-    .filter(x => x.score > 0);
+    .filter(x => x.score > 0 && !(terme && horsSujet(x.b, terme)));
 
   const rang = x => {
     const st = statutVers(x.b, territoireId);
