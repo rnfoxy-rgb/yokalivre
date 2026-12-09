@@ -117,11 +117,9 @@ function pertinence(b, terme) {
 
 // Catalogue connu (au moins 5 mots relevés) et AUCUN des mots tapés dedans : on ne le cache pas
 // (le vocabulaire relevé est court), mais on le range en bas, sous un séparateur.
-// Les généralistes (Amazon, Fnac, La Redoute…) vendent de tout : jamais mis en doute.
 function catalogueDoute(b, terme) {
   const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
   if (!mots.length) return false;
-  if ((b.categories || []).includes('Généraliste')) return false;
   if (propre(b.mots_cles || '').split(' ').filter(Boolean).length < 5) return false;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
