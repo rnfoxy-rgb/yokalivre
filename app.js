@@ -372,13 +372,55 @@ function drapeau(nom, classe) {
   i.onerror = () => i.remove();
   return i;
 }
+/* Liste déroulante maison : la liste native ne sait pas afficher d'images.
+   Le <select> d'origine reste là (caché) et garde la valeur : tout le reste
+   du code continue de lire zone.value / origine.value. */
 function majDrapeauSel(select) {
-  const cadre = select.parentElement.querySelector('.drapeau-sel');
-  if (cadre) cadre.remove();
-  const nom = select.value === '' ? '' : select.selectedOptions[0].textContent;
-  const d = nom ? drapeau(nom, 'drapeau-sel') : null;
-  select.classList.toggle('avec-drapeau', !!d);
-  if (d) select.before(d);
+  let cadre = select.parentElement;
+  let bouton = cadre.querySelector('.sel-bouton'), liste = cadre.querySelector('.sel-liste');
+  if (!bouton) {
+    cadre.classList.add('perso');
+    bouton = elt('button', '', 'sel-bouton'); bouton.type = 'button';
+    bouton.setAttribute('aria-haspopup', 'listbox');
+    liste = elt('ul', '', 'sel-liste'); liste.setAttribute('role', 'listbox'); liste.hidden = true;
+    select.tabIndex = -1; select.setAttribute('aria-hidden', 'true');
+    cadre.append(bouton, liste);
+    const fermer = () => { liste.hidden = true; bouton.setAttribute('aria-expanded', 'false'); };
+    const ouvrir = () => {
+      document.querySelectorAll('.sel-liste').forEach(l => { l.hidden = true; });
+      liste.hidden = false; bouton.setAttribute('aria-expanded', 'true');
+      const cur = liste.querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    };
+    bouton.onclick = () => liste.hidden ? ouvrir() : fermer();
+    const choisir = li => { select.value = li.dataset.v; fermer(); select.dispatchEvent(new Event('change')); bouton.focus(); };
+    liste.onclick = e => { const li = e.target.closest('li'); if (li) choisir(li); };
+    bouton.onkeydown = e => {
+      const items = [...liste.children];
+      if (!['ArrowDown', 'ArrowUp', 'Escape'].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === 'Escape') return fermer();
+      if (liste.hidden) return ouvrir();
+      const i = items.findIndex(l => l.getAttribute('aria-selected') === 'true');
+      const n = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+      if (n) choisir(n), ouvrir();
+    };
+    document.addEventListener('click', e => { if (!cadre.contains(e.target)) fermer(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+  }
+  const garnir = (el, opt) => {
+    el.replaceChildren();
+    const d = opt.value === '' ? null : drapeau(opt.textContent);
+    if (d) el.append(d);
+    el.append(elt('span', opt.textContent));
+  };
+  garnir(bouton, select.selectedOptions[0] || { value: '', textContent: '' });
+  bouton.append(elt('span', '', 'sel-fleche'));
+  liste.replaceChildren();
+  for (const opt of select.options) {
+    const li = elt('li', '', 'sel-option'); li.dataset.v = opt.value; li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', String(opt.value === select.value));
+    garnir(li, opt); liste.append(li);
+  }
 }
 
 /* Destination : celle que le visiteur a déjà choisie, sinon son lieu

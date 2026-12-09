@@ -194,6 +194,17 @@ button.primaire .ic{width:18px;height:18px}
 }
 
 .sel{position:relative}
-.drapeau-sel{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:20px;height:15px;border-radius:2px;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
-select.avec-drapeau{padding-left:40px}
 #territoires .drapeau{width:16px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.sel.perso select{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.sel-bouton{width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:15px 34px 15px 14px;font-size:inherit;min-height:56px;position:relative;white-space:nowrap}
+.sel-bouton span:not(.sel-fleche){overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sel-bouton img,.sel-option img{width:20px;height:15px;flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.sel-fleche{position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);opacity:.7}
+.sel-liste{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);margin:0;padding:6px;list-style:none;max-height:min(320px,55vh);overflow:auto;
+  background:var(--carte);border:1px solid var(--bordure);border-radius:14px;box-shadow:0 14px 34px rgba(10,35,67,.22)}
+.sel-liste[hidden]{display:none}
+.sel-option{display:flex;align-items:center;gap:9px;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:15px}
+.sel-option:hover{background:rgba(88,232,214,.18)}
+.sel-option[aria-selected="true"]{font-weight:700;background:rgba(88,232,214,.28)}
+@media(max-width:640px){.trajet .sel-bouton{padding:14px 26px 14px 9px;font-size:14px;gap:6px}.trajet .sel-bouton img{width:18px;height:13px}.trajet .sel-fleche{right:9px}.trajet .sel-liste{min-width:200px}}
+.trajet>div:last-of-type .sel-liste{left:auto;right:0}
