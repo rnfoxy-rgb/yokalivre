@@ -113,9 +113,11 @@ function monterOrbite() {
   const liste = document.getElementById('territoires');
   if (!liste) return;
   TERRITOIRES.forEach(t => {
-    const b = elt('button', t.nom);
+    const b = elt('button', '');
+    const dr = drapeau(t.nom); if (dr) b.append(dr);
+    b.append(document.createTextNode(t.nom));
     b.type = 'button';
-    b.onclick = () => { zone.value = String(t.id); memoriserDest(); afficher(); };
+    b.onclick = () => { zone.value = String(t.id); memoriserDest(); majDrapeauSel(zone); afficher(); };
     liste.append(b);
   });
   tracerRoutes();
@@ -352,6 +354,33 @@ function afficher() {
   tracerRoutes();
 }
 
+
+/* Drapeaux : fichiers SVG hébergés avec le site (dossier drapeaux/),
+   pas d'emoji (Windows ne les affiche pas) ni de service tiers. */
+const PAYS_CODES = { france: 'fr', 'etats unis': 'us', allemagne: 'de', 'royaume uni': 'gb', espagne: 'es',
+  italie: 'it', belgique: 'be', 'pays bas': 'nl', suisse: 'ch', chine: 'cn', canada: 'ca', portugal: 'pt' };
+function codeDrapeau(nom) {
+  const n = propre(nom);
+  for (const [c, mot] of Object.entries(CODES)) if (n.includes(mot)) return c.toLowerCase();
+  return PAYS_CODES[n] || '';
+}
+function drapeau(nom, classe) {
+  const c = codeDrapeau(nom);
+  if (!c) return null;
+  const i = document.createElement('img');
+  i.src = 'drapeaux/' + c + '.svg'; i.alt = ''; i.width = 20; i.height = 15; i.className = classe || 'drapeau';
+  i.onerror = () => i.remove();
+  return i;
+}
+function majDrapeauSel(select) {
+  const cadre = select.parentElement.querySelector('.drapeau-sel');
+  if (cadre) cadre.remove();
+  const nom = select.value === '' ? '' : select.selectedOptions[0].textContent;
+  const d = nom ? drapeau(nom, 'drapeau-sel') : null;
+  select.classList.toggle('avec-drapeau', !!d);
+  if (d) select.before(d);
+}
+
 /* Destination : celle que le visiteur a déjà choisie, sinon son lieu
    (pays donné par Cloudflare), sinon rien. Jamais la Martinique par défaut. */
 const CODES = { MQ: 'martinique', GP: 'guadeloupe', GF: 'guyane', RE: 'reunion', YT: 'mayotte',
@@ -395,6 +424,7 @@ async function demarrer() {
     const pays = [...new Set(BOUTIQUES.map(b => b.pays).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     for (const p of pays) origine.add(new Option(p, p));
     await choisirDestination();
+    majDrapeauSel(zone); majDrapeauSel(origine);
     journal('visite');
     monterOrbite();
     const cats = [...new Set(BOUTIQUES.flatMap(b => b.categories || []))].sort((a, b) => a.localeCompare(b));
@@ -431,8 +461,8 @@ document.getElementById('accueil-lien').onclick = e => {
 document.getElementById('formulaire').onsubmit = e => { e.preventDefault(); afficher(); };
 document.getElementById('chercher').onclick = afficher;
 categorie.onchange = afficher;
-zone.onchange = () => { memoriserDest(); afficher(); };
-origine.onchange = afficher;
+zone.onchange = () => { memoriserDest(); majDrapeauSel(zone); afficher(); };
+origine.onchange = () => { majDrapeauSel(origine); afficher(); };
 specialisees.onchange = afficher;
 demarrer();
 
