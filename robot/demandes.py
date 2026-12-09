@@ -49,8 +49,9 @@ TERRITOIRES = {
 DROM = {0, 1, 2, 3, 4}   # couverts par une mention générale « DOM » / « outre-mer »
 
 # Contenus qu'on ne publie jamais sans un humain.
-INTERDITS = [r"\bcasino", r"paris sportifs", r"\bbetting\b", r"\bporn", r"\bxxx\b",
-             r"\bviagra", r"\bcialis", r"crypto[- ]?monnaie", r"\bescort"]
+# (Pas « escort » : la Ford Escort est partout en auto et en modélisme.)
+INTERDITS = [r"\bcasinos?\b", r"paris sportifs", r"\bbetting\b", r"\bporno?\b", r"\bxxx\b",
+             r"\bviagra\b", r"\bcialis\b", r"crypto[- ]?monnaies?"]
 
 
 # --------------------------------------------------------------------------
@@ -206,8 +207,9 @@ def examine(p, lex, hotes_connus, noms_connus):
     site = Site(url)
     _, accueil = site.get(site.base + "/")
     texte_accueil = plat(BeautifulSoup(accueil or "", "html.parser").get_text(" "))
-    if any(re.search(x, texte_accueil) for x in INTERDITS):
-        raisons.append("contenu sensible repéré sur l'accueil (jeux d'argent, adulte…)")
+    alertes = sorted({m.group(0) for x in INTERDITS for m in [re.search(x, texte_accueil)] if m})
+    if alertes:
+        raisons.append("contenu sensible repéré sur l'accueil : " + ", ".join(alertes))
 
     # Les mots déclarés doivent se retrouver sur le site, sinon c'est du vent.
     vocab = set(rapport.get("mots_cles") or []) | set(texte_accueil.split())
