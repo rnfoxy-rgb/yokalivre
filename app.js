@@ -90,7 +90,7 @@ function corrige(mot) {
 }
 
 function pertinence(b, terme) {
-  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
+  const mots = propre(terme).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
   if (!mots.length) return 1;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
@@ -100,6 +100,11 @@ function pertinence(b, terme) {
     if (formes.some(f => { const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g); })) direct++;
   }
   const cats = univers(mots);
+  for (const [u, permis] of Object.entries(EXCLUSIF)) if (cats.has(u)) {
+    if (!(b.categories || []).some(c => permis.includes(c))) return 0;
+    for (const k of [...cats.keys()]) if (!permis.includes(k)) cats.delete(k);
+    for (const p of permis) if (!cats.has(p)) cats.set(p, 1);
+  }
   // Tous les mots trouvés chez la boutique : on départage par l'univers,
   // sinon « casque moto » met à égalité un motard et un vendeur de casques
   // audio Motorola.
@@ -118,7 +123,7 @@ function pertinence(b, terme) {
 // Catalogue connu (au moins 5 mots relevés) et AUCUN des mots tapés dedans : on ne le cache pas
 // (le vocabulaire relevé est court), mais on le range en bas, sous un séparateur.
 function catalogueDoute(b, terme) {
-  const mots = propre(terme).split(' ').filter(x => x.length > 2 && !STOP.has(x)).map(corrige);
+  const mots = propre(terme).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
   if (!mots.length) return false;
   if (propre(b.mots_cles || '').split(' ').filter(Boolean).length < 5) return false;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
