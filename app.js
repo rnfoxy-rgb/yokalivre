@@ -422,7 +422,7 @@ function ouvrirProposition() {
       <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
     <label class="avis-champ">Pays d’où il expédie (facultatif)
       <input type="text" name="pays" maxlength="80" placeholder="Ex. : Allemagne"></label>
-    <fieldset><legend>Territoires desservis (facultatif)</legend><div class="avis-terr"></div></fieldset>
+    <fieldset><legend>Territoires desservis (au moins un)</legend><div class="avis-terr"></div></fieldset>
     <label class="avis-champ">Votre e-mail, pour vous répondre
       <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
     <label class="avis-champ">Message (facultatif)
@@ -442,6 +442,7 @@ function ouvrirProposition() {
     e.preventDefault();
     const d = new FormData(f);
     if (d.get('site')) { dlg.close(); return; }
+    if (!d.getAll('terr').length) { etat.textContent = 'Choisissez au moins un territoire desservi.'; zt.scrollIntoView({ block: 'center' }); return; }
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
       // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
