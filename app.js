@@ -420,8 +420,8 @@ function ouvrirProposition() {
       <input type="text" name="nom" required maxlength="120"></label>
     <label class="avis-champ">Adresse du site (https://…)
       <input type="url" name="url" required maxlength="300" placeholder="https://"></label>
-    <label class="avis-champ">Pays d’où il expédie
-      <input type="text" name="pays" required minlength="2" maxlength="80" placeholder="Ex. : Allemagne"></label>
+    <label class="avis-champ">Pays d’où il expédie (facultatif)
+      <input type="text" name="pays" maxlength="80" placeholder="Ex. : Allemagne"></label>
     <fieldset><legend>Livré vers… (au moins une destination)</legend><div class="avis-terr"></div>
       <input type="text" name="autre" maxlength="120" placeholder="Autre destination (pays ou territoire), si elle n’est pas dans la liste"></fieldset>
     <label class="avis-champ">Votre e-mail, pour vous répondre
