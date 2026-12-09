@@ -410,6 +410,17 @@ function majDrapeauSel(select) {
     const ouvrir = () => {
       document.querySelectorAll('.sel-liste').forEach(l => { l.hidden = true; });
       liste.hidden = false; bouton.setAttribute('aria-expanded', 'true');
+      // La liste ne doit jamais dépasser de l'écran : on la plafonne à la place disponible,
+      // et on l'ouvre vers le haut s'il y a plus de place au-dessus.
+      const br = bouton.getBoundingClientRect();
+      const bas = innerHeight - br.bottom - 14, haut = br.top - 14;
+      if (bas < 240 && haut > bas) {
+        liste.style.top = 'auto'; liste.style.bottom = 'calc(100% + 4px)';
+        liste.style.maxHeight = Math.min(320, haut) + 'px';
+      } else {
+        liste.style.top = ''; liste.style.bottom = '';
+        liste.style.maxHeight = Math.min(320, Math.max(160, bas)) + 'px';
+      }
       const cur = liste.querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
     };
     bouton.onclick = () => liste.hidden ? ouvrir() : fermer();
