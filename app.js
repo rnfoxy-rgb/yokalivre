@@ -729,7 +729,8 @@ function afficher() {
 /* Drapeaux : fichiers SVG hébergés avec le site (dossier drapeaux/),
    pas d'emoji (Windows ne les affiche pas) ni de service tiers. */
 const PAYS_CODES = { france: 'fr', 'etats unis': 'us', allemagne: 'de', 'royaume uni': 'gb', espagne: 'es',
-  italie: 'it', belgique: 'be', 'pays bas': 'nl', suisse: 'ch', chine: 'cn', canada: 'ca', portugal: 'pt' };
+  italie: 'it', belgique: 'be', 'pays bas': 'nl', suisse: 'ch', chine: 'cn', canada: 'ca', portugal: 'pt',
+  'sint maarten': 'sx' };
 function codeDrapeau(nom) {
   // « France (86) », « Allemagne (bientôt) » : le compteur ne fait pas partie du nom.
   const n = propre(String(nom || '').replace(/\s*\([^)]*\)\s*$/, ''));
