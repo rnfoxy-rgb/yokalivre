@@ -56,9 +56,9 @@ header p{color:var(--bandeau-second);margin:6px 0 0;max-width:520px;font-size:.8
    l'avion entre les îles sont dans app.js (vol de l'avion). */
 @keyframes apparition{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 #orbit .fond-bandeau{animation:apparition 1.2s ease-out both}
-#orbit .avion{position:absolute;left:20.875%;top:23.6%;width:18.56%;height:auto;
+#orbit .avion{opacity:0;position:absolute;left:20.875%;top:23.6%;width:18.56%;height:auto;
   transform-origin:50% 50%;will-change:transform,opacity}
-@media(prefers-reduced-motion:reduce){#orbit .fond-bandeau{animation:none}}
+@media(prefers-reduced-motion:reduce){#orbit .fond-bandeau{animation:none}#orbit .avion{opacity:1}}
 #territoires{display:flex;flex-wrap:nowrap;gap:6px;max-width:1120px;margin:14px auto 0;overflow-x:auto;
   justify-content:center;padding-bottom:4px;scrollbar-width:none}
 #territoires::-webkit-scrollbar{display:none}
