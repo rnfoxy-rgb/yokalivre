@@ -15,7 +15,7 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri"]
+        options: ["inscriptions", "tri", "recherche"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
         required: false
@@ -48,6 +48,8 @@ jobs:
           cd robot
           if [ "$MODE" = "tri" ]; then
             python3 tri.py
+          elif [ "$MODE" = "recherche" ]; then
+            python3 recherche.py
           elif [ -n "$ESSAI" ]; then
             IFS='|' read -r U S M T <<< "$ESSAI"
             python3 demandes.py --essai "$U" "$S" "$M" "$T"
