@@ -1,0 +1,22 @@
+@font-face{font-family:'Nunito';font-weight:400;font-style:normal;font-display:swap;src:url(polices/nunito-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:600;font-style:normal;font-display:swap;src:url(polices/nunito-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-style:normal;font-display:swap;src:url(polices/nunito-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:800;font-style:normal;font-display:swap;src:url(polices/nunito-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:900;font-style:normal;font-display:swap;src:url(polices/nunito-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:400;font-style:normal;font-display:swap;src:url(polices/poppins-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:600;font-style:normal;font-display:swap;src:url(polices/poppins-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:700;font-style:normal;font-display:swap;src:url(polices/poppins-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:800;font-style:normal;font-display:swap;src:url(polices/poppins-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Poppins';font-weight:900;font-style:normal;font-display:swap;src:url(polices/poppins-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:400;font-style:normal;font-display:swap;src:url(polices/outfit-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:600;font-style:normal;font-display:swap;src:url(polices/outfit-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:700;font-style:normal;font-display:swap;src:url(polices/outfit-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:800;font-style:normal;font-display:swap;src:url(polices/outfit-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Outfit';font-weight:900;font-style:normal;font-display:swap;src:url(polices/outfit-latin-900-normal.woff2) format('woff2')}
+
+/* Essai de polices : ?police=1 (Nunito, ronde et chaleureuse), 2 (Poppins, moderne), 3 (Outfit, légère).
+   ?police=0 revient à la police du système. Le choix est gardé sur l'appareil. */
+html[data-police="1"]{--police:'Nunito',system-ui,sans-serif}
+html[data-police="2"]{--police:'Poppins',system-ui,sans-serif}
+html[data-police="3"]{--police:'Outfit',system-ui,sans-serif}
+html[data-police="2"] body{letter-spacing:-.005em}
