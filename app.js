@@ -304,40 +304,12 @@ function accueil(territoireId) {
     + 'vous aurez les boutiques qui le vendent et qui expédient ' + versTxt(nomZone) + '.'));
 
   const chiffres = elt('div', '', 'chiffres');
-  const ICONES = {
-    colis: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>',
-    loupe: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>',
-    globe: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'
-  };
-  const bloc3 = (n, texte, icone, teinte, drapeaux) => {
-    const d = elt('div', '', 'chiffre ' + teinte);
-    const ic = elt('i', '', 'chiffre-icone'); ic.innerHTML = ICONES[icone];
-    const nb = elt('b', '0'); nb.dataset.n = String(n);
-    d.append(ic, nb, elt('span', texte));
-    if (drapeaux) {
-      const rang = elt('div', '', 'chiffre-drapeaux');
-      for (const t of TERRITOIRES) { const f = drapeau(t.nom, 'drapeau'); if (f) { f.title = t.nom; rang.append(f); } }
-      d.append(rang);
-    }
-    return d;
-  };
+  const bloc3 = (n, l) => { const d = elt('div'); d.append(elt('b', String(n)), elt('span', l)); return d; };
   chiffres.append(territoireId === null
-    ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques livrent en outre-mer', 'colis', 't1')
-    : bloc3(versIci, (versIci > 1 ? 'boutiques livrent ' : 'boutique livre ') + versTxt(nomZone), 'colis', 't1'));
-  chiffres.append(bloc3(BOUTIQUES.length, 'boutiques vérifiées une par une', 'loupe', 't2'));
-  chiffres.append(bloc3(TERRITOIRES.length, 'territoires d’outre-mer', 'globe', 't3', true));
-  // compteur : on monte de 0 à la valeur quand la case apparaît
-  const monter = nb => {
-    const cible = Number(nb.dataset.n); const t0 = performance.now();
-    const pas = t => { const k = Math.min(1, (t - t0) / 900); nb.textContent = String(Math.round(cible * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(pas); };
-    requestAnimationFrame(pas);
-  };
-  const reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  chiffres.querySelectorAll('b[data-n]').forEach(nb => {
-    if (reduit || !('IntersectionObserver' in window)) { nb.textContent = nb.dataset.n; return; }
-    const o = new IntersectionObserver(e => { if (e[0].isIntersecting) { o.disconnect(); monter(nb); } });
-    o.observe(nb);
-  });
+    ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques confirmées quelque part')
+    : bloc3(versIci, 'boutiques confirmées ' + versTxt(nomZone)));
+  chiffres.append(bloc3(BOUTIQUES.length, 'boutiques dans l’annuaire'));
+  chiffres.append(bloc3(TERRITOIRES.length, 'territoires couverts'));
   bloc.append(chiffres);
 
   bloc.append(elt('p', 'Chaque condition de livraison affichée a été lue sur le site de la '
