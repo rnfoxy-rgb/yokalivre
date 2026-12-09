@@ -1,0 +1,47 @@
+name: Robot — inscriptions des boutiques
+
+# Toutes les heures : lit les boutiques qui se sont inscrites via
+# « Proposer un site », les classe par leurs mots-clés, vérifie leur page
+# de livraison et publie seules celles dont la preuve est trouvée.
+# Les autres restent « à vérifier » avec la raison.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
+        required: false
+        default: ""
+
+concurrency:
+  group: inscriptions
+  cancel-in-progress: false
+
+jobs:
+  traiter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: pip install --quiet -r robot/requirements.txt
+
+      - name: Traiter les inscriptions
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          cd robot
+          if [ -n "$ESSAI" ]; then
+            IFS='|' read -r U S M T <<< "$ESSAI"
+            python3 demandes.py --essai "$U" "$S" "$M" "$T"
+          else
+            python3 demandes.py
+          fi

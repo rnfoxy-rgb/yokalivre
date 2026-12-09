@@ -489,7 +489,7 @@ function ouvrirProposition() {
   const f = document.createElement('form'); f.method = 'dialog';
   f.innerHTML = `
     <h3>Proposer un site</h3>
-    <p class="avis-aide">Nous le relisons, puis nous vérifions ce qu’il livre avant de l’afficher.</p>
+    <p class="avis-aide">Un robot lit le site et sa page de livraison : s’il trouve la preuve qu’il livre, la boutique apparaît en général dans l’heure. Sinon, nous vérifions à la main.</p>
     <fieldset><legend>Vous êtes…</legend>
       <label><input type="radio" name="nature" value="vendeur" required> Le vendeur de ce site</label>
       <label><input type="radio" name="nature" value="visiteur"> Un client qui connaît cette boutique</label>
@@ -504,8 +504,11 @@ function ouvrirProposition() {
     <datalist id="liste-pays"></datalist>
     <fieldset><legend>Livré vers… (au moins une destination)</legend><div class="avis-terr"></div>
       <input type="text" name="autre" maxlength="120" placeholder="Autre destination (pays ou territoire), si elle n’est pas dans la liste"></fieldset>
-    <fieldset><legend>Gamme du site : ce qu’il vend (au moins une)</legend><div class="avis-gamme avis-terr"></div>
-      <input type="text" name="gamme_autre" maxlength="120" placeholder="Autre gamme, si elle n’est pas dans la liste"></fieldset>
+    <label class="avis-champ">Ce que vend le site : mots-clés, séparés par des virgules
+      <input type="text" name="mots" required maxlength="400" placeholder="ex. : voitures RC, Traxxas, pièces détachées, batteries LiPo"></label>
+    <p class="avis-note">Les mots-clés servent à ranger le site dans le bon univers. Les mots comme « pas cher » ou « promo » ne sont pas pris en compte.</p>
+    <label class="avis-champ">Page de ses conditions de livraison (facultatif, accélère la vérification)
+      <input type="url" name="source" maxlength="400" placeholder="https://… (page livraison, expédition ou CGV)"></label>
     <label class="avis-champ">Votre e-mail, pour vous répondre
       <input type="email" name="contact" required maxlength="200" autocomplete="email"></label>
     <label class="avis-champ">Message (facultatif)
@@ -517,13 +520,7 @@ function ouvrirProposition() {
   // les pays déjà dans la liste de recherche sont proposés ; tout autre pays peut être écrit
   const dl = f.querySelector('#liste-pays');
   for (const o of origine.options) if (o.value) dl.append(new Option(o.value));
-  const zg = f.querySelector('.avis-gamme');
-  for (const o of categorie.options) {
-    if (!o.value) continue;
-    const l = document.createElement('label'); const i = document.createElement('input');
-    i.type = 'checkbox'; i.name = 'gamme'; i.value = o.value; l.append(i, document.createTextNode(' ' + o.value)); zg.append(l);
-  }
-  const zt = f.querySelector('.avis-terr:not(.avis-gamme)');
+  const zt = f.querySelector('.avis-terr');
   for (const t of TERRITOIRES) {
     const l = document.createElement('label'); const i = document.createElement('input');
     i.type = 'checkbox'; i.name = 'terr'; i.value = t.nom; l.append(i, document.createTextNode(' ' + t.nom)); zt.append(l);
@@ -536,8 +533,9 @@ function ouvrirProposition() {
     if (d.get('site')) { dlg.close(); return; }
     const dests = d.getAll('terr').concat(String(d.get('autre') || '').trim() ? [String(d.get('autre')).trim()] : []);
     if (!dests.length) { etat.textContent = 'Choisissez au moins une destination.'; zt.scrollIntoView({ block: 'center' }); return; }
-    const gammes = d.getAll('gamme').concat(String(d.get('gamme_autre') || '').trim() ? [String(d.get('gamme_autre')).trim()] : []);
-    if (!gammes.length) { etat.textContent = 'Indiquez au moins une gamme : ce que vend le site.'; zg.scrollIntoView({ block: 'center' }); return; }
+    const mots = String(d.get('mots') || '').trim();
+    if (!mots) { etat.textContent = 'Indiquez ce que vend le site, en quelques mots-clés.'; return; }
+    const source = String(d.get('source') || '').trim();
     const bt = f.querySelector('.envoyer'); bt.disabled = true; etat.textContent = 'Envoi…';
     const corps = {
       // la base ne connaît que « boutique » et « publicite » : le rôle exact est noté dans le message
@@ -546,8 +544,9 @@ function ouvrirProposition() {
       pays: String(d.get('pays') || '').trim() || null,
       territoires: dests.join(', ').slice(0, 300),
       contact: String(d.get('contact')).trim(),
+      mots: mots.slice(0, 400),
+      source: source ? source.slice(0, 400) : null,
       message: ('[' + ({ vendeur: 'vendeur du site', visiteur: 'client qui connaît la boutique', annonceur: 'annonceur' }[d.get('nature')] || '') + ']'
-        + ' Gamme : ' + gammes.join(', ') + '.'
         + (String(d.get('message') || '').trim() ? ' ' + String(d.get('message')).trim() : '')).slice(0, 1000)
     };
     try {
@@ -555,7 +554,7 @@ function ouvrirProposition() {
         headers: { apikey: CLE, Authorization: 'Bearer ' + CLE, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify(corps) });
       if (!r.ok) throw new Error(r.status);
-      f.innerHTML = '<h3>Merci !</h3><p>Votre proposition est bien reçue. Nous la regardons et nous vous répondons par e-mail si besoin.</p><div class="avis-actions"><button type="button" class="envoyer">Fermer</button></div>';
+      f.innerHTML = '<h3>Merci !</h3><p>Votre proposition est bien reçue. Le robot la vérifie dans l’heure ; si quelque chose manque, nous vous écrivons.</p><div class="avis-actions"><button type="button" class="envoyer">Fermer</button></div>';
       f.querySelector('.envoyer').onclick = () => dlg.close();
     } catch (err) {
       etat.textContent = 'Impossible d’envoyer pour le moment. Réessayez plus tard.'; bt.disabled = false;
