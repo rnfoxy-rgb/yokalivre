@@ -251,6 +251,33 @@ function fiche(b, terme, territoireId) {
   return art;
 }
 
+
+/* Encart publicitaire : réexpéditeurs. Toujours marqué « Publicité », toujours
+   séparé de la liste (qui reste classée sur la livraison confirmée). */
+const REEXPEDITEURS = [
+  { nom: 'ColisExpat', url: 'https://www.colisexpat.com/', texte: 'Reçoit vos achats en Europe et vous les renvoie en outre-mer.' },
+  { nom: 'Easy Delivery', url: 'https://www.easy-delivery.com/', texte: 'Réexpédition depuis la France vers la Martinique, la Guadeloupe, la Réunion…' },
+  { nom: 'MyUS', url: 'https://www.myus.com/', texte: 'Une adresse aux États-Unis pour acheter là-bas, puis envoi vers chez vous.' },
+];
+function encartPub() {
+  const bloc = elt('aside', '', 'pub');
+  bloc.setAttribute('aria-label', 'Publicité');
+  const tete = elt('div', '', 'pub-tete');
+  tete.append(elt('span', 'Publicité', 'pub-etiquette'),
+    elt('strong', 'Une boutique ne livre pas chez vous ? Passez par un réexpéditeur'));
+  bloc.append(tete);
+  const liste = elt('div', '', 'pub-liste');
+  for (const r of REEXPEDITEURS) {
+    const a = elt('a', '', 'pub-carte');
+    a.href = r.url; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer';
+    a.append(elt('b', r.nom), elt('span', r.texte));
+    a.addEventListener('click', () => journal('clic', r.nom + ' · publicité'));
+    liste.append(a);
+  }
+  bloc.append(liste, elt('p', 'Ce sont des services payants, en plus du prix de la boutique : vérifiez leurs frais et leurs conditions. Leur présence ici ne change pas le classement des boutiques.', 'pub-note'));
+  return bloc;
+}
+
 function accueil(territoireId) {
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const versIci = BOUTIQUES.filter(b => statutVers(b, territoireId) === 'confirme').length;
@@ -275,6 +302,7 @@ function accueil(territoireId) {
   bloc.append(elt('p', 'Chaque condition de livraison affichée a été lue sur le site de la '
     + 'boutique : le lien de la page et la date figurent sur sa fiche.', 'note'));
   resultats.append(bloc);
+  resultats.append(encartPub());
 }
 
 // Journal d'usage anonyme : un compteur, rien d'autre. Ni cookie,
@@ -372,6 +400,7 @@ function afficher() {
     return;
   }
   for (const x of liste) resultats.append(fiche(x.b, terme, territoireId));
+  resultats.append(encartPub());
   tracerRoutes();
 }
 
