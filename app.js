@@ -299,21 +299,34 @@ function accueil(territoireId) {
   resultats.replaceChildren();
 
   const bloc = elt('div', '', 'accueil');
-  bloc.append(elt('h2', 'Qu’est-ce que vous cherchez ?'));
-  bloc.append(elt('p', 'Tapez un article — une pièce, un accessoire, une référence — et '
-    + 'vous aurez les boutiques qui le vendent et qui expédient ' + versTxt(nomZone) + '.'));
+  bloc.append(elt('h2', 'Trouvez les boutiques qui livrent chez vous'));
+  bloc.append(elt('p', 'Cherchez un article et choisissez votre destination. '
+    + 'Consultez ensuite les conditions de livraison sur chaque fiche.'));
+
+  // Zone de confiance : le message et les chiffres dans un seul bloc
+  const conf = elt('div', '', 'confiance');
+  const titreConf = elt('h3');
+  const bouclier = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  bouclier.setAttribute('viewBox', '0 0 24 24'); bouclier.setAttribute('width', '20'); bouclier.setAttribute('height', '20');
+  bouclier.setAttribute('fill', 'none'); bouclier.setAttribute('stroke', 'currentColor'); bouclier.setAttribute('stroke-width', '1.8');
+  bouclier.setAttribute('stroke-linejoin', 'round'); bouclier.setAttribute('aria-hidden', 'true');
+  bouclier.innerHTML = '<path d="M12 3 5 6v6c0 4.5 3 8 7 9 4-1 7-4.5 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>';
+  titreConf.append(bouclier, document.createTextNode('Des conditions de livraison vérifiées'));
+  conf.append(titreConf, elt('p', 'La source et sa date de lecture figurent sur chaque fiche. Le classement ne dépend pas de la rémunération.'));
 
   const chiffres = elt('div', '', 'chiffres');
-  const bloc3 = (n, l) => { const d = elt('div'); d.append(elt('b', String(n)), elt('span', l)); return d; };
+  const bloc3 = (n, l, vers) => {
+    const d = elt('div'); const sp = elt('span', l);
+    if (vers) sp.append(elt('span', ' ' + vers, 'vers'));
+    d.append(elt('b', String(n)), sp); return d;
+  };
   chiffres.append(territoireId === null
-    ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques confirmées quelque part')
-    : bloc3(versIci, 'boutiques confirmées ' + versTxt(nomZone)));
+    ? bloc3(BOUTIQUES.filter(b => b.livraisons.some(l => l.statut === 'confirme')).length, 'boutiques confirmées')
+    : bloc3(versIci, versIci > 1 ? 'boutiques confirmées' : 'boutique confirmée', versTxt(nomZone)));
   chiffres.append(bloc3(BOUTIQUES.length, 'boutiques dans l’annuaire'));
   chiffres.append(bloc3(TERRITOIRES.length, 'territoires couverts'));
-  bloc.append(chiffres);
-
-  bloc.append(elt('p', 'Chaque condition de livraison affichée a été lue sur le site de la '
-    + 'boutique : le lien de la page et la date figurent sur sa fiche.', 'note'));
+  conf.append(chiffres);
+  bloc.append(conf);
   resultats.append(bloc);
   resultats.append(encartPub());
 }
