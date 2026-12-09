@@ -241,3 +241,53 @@ button.primaire .ic{width:18px;height:18px}
 .chiffres div{display:inline-flex;align-items:baseline;gap:7px;padding:7px 13px;border-radius:999px;border-radius:999px}
 .chiffres b{display:inline;font-size:1.15rem;line-height:1}
 .chiffres span{font-size:.82rem}
+
+/* ===== Essai graphisme (propositions ChatGPT) ===== */
+/* 2. recherche au premier plan */
+form.recherche{align-items:stretch;gap:10px}
+form.recherche input{height:52px;padding:0 16px 0 44px;font-size:1rem}
+form.recherche .primaire{height:52px;background:#58E8D6;border-color:#58E8D6;color:#0A2343;font-size:16px;font-weight:600}
+form.recherche .primaire:hover{background:#3fd6c3;border-color:#3fd6c3}
+.filtres select,.sel-bouton{background:#fff;border-color:#C2D2DE}
+@media(max-width:640px){form.recherche{gap:8px}form.recherche input,form.recherche .primaire{height:48px}}
+
+/* 4. statuts plus lisibles */
+.badge{font-size:13px;font-weight:600;padding:5px 11px}
+.badge svg{width:16px;height:16px}
+.badge{background:#D6FBF4;color:#0A5149;border-color:#8fe3d4}
+.badge.doute{background:#FFF0D5;color:#624000;border-color:#e2c47e}
+.badge.non{background:#E9EFF5;color:#334B60;border-color:#b9c8d6}
+.badge.type{background:transparent;color:#475C70;border-color:#C2D2DE;font-weight:500}
+
+/* 1. la preuve de livraison aussi visible que le bouton */
+.ligne-source{margin:8px 0 0;font-size:14px}
+.source{color:#14648F;font-weight:600}
+.ligne-source .note{color:#475C70}
+.bloc-action .primaire{min-height:44px;justify-content:center}
+
+/* 5. territoires : deux rangées défilantes sur téléphone */
+@media(max-width:640px){
+  #territoires{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,44px);grid-auto-columns:max-content;gap:6px;overflow-x:auto;padding-bottom:4px}
+  #territoires button{min-height:44px}
+}
+#territoires button[aria-pressed=true]{background:#58E8D6;color:#0A2343;border-color:#58E8D6;font-weight:700}
+#territoires button[aria-pressed=true]::after{content:" ✓"}
+
+/* 6. une seule zone de confiance */
+.regle{background:#EAF5F7;border:0;border-radius:12px;padding:12px 14px 12px 42px;font-size:14px;color:#334B60;position:relative}
+.regle::before{content:"";position:absolute;left:14px;top:50%;width:18px;height:18px;margin-top:-9px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314648F' stroke-width='1.8' stroke-linejoin='round'><path d='M6 3h9l4 4v14H6z'/><path d='M14 3v5h5M9 13h7M9 17h7'/></svg>") center/contain no-repeat}
+.chiffres div{background:#EAF5F7;border-color:transparent}
+
+/* 7. pub : texte sous l'image sur fond blanc */
+.pub-etiquette{background:#FFF0D5;color:#624000}
+.pub-carte:has(.pub-visuel){background:#fff}
+.pub-legende{position:static;background:none;padding:12px}
+.pub-carte .pub-legende b{color:#0A2343;font-size:16px}
+.pub-carte .pub-legende span{color:#475C70;font-size:14px}
+@media(max-width:640px){
+  .pub-visuel{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;padding:10px}
+  .pub-visuel .pub-image{width:96px;height:54px;border-radius:8px}
+  .pub-legende{padding:0}
+  .pub-carte .pub-legende b{font-size:15px}
+  .pub-carte .pub-legende span{font-size:13px}
+}
