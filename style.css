@@ -235,3 +235,11 @@ button.primaire .ic{width:18px;height:18px}
 .pub-legende{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:2px;padding:28px 12px 10px;background:linear-gradient(to top,rgba(5,20,40,.92) 0%,rgba(5,20,40,.7) 55%,rgba(5,20,40,0) 100%)}
 .pub-carte .pub-legende b{color:#fff;font-size:1rem}
 .pub-carte .pub-legende span{color:rgba(255,255,255,.92);font-size:.8rem;line-height:1.3}
+
+.chiffres .chiffre{position:relative;overflow:hidden;padding:16px 18px 14px;border-top:4px solid var(--accent,#58E8D6)}
+.chiffre.t1{--accent:#2CC9B5}.chiffre.t2{--accent:#FFB347}.chiffre.t3{--accent:#2F8FD0}
+.chiffre-icone{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;margin-bottom:8px;color:#fff;background:var(--accent)}
+.chiffres .chiffre b{font-size:2.2rem;font-weight:800;color:var(--texte,#0A2343)}
+.chiffres .chiffre span{display:block;margin-top:2px;font-size:.9rem;line-height:1.3}
+.chiffre-drapeaux{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.chiffre-drapeaux .drapeau{width:20px;height:14px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.12);margin:0}
