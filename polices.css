@@ -13,10 +13,24 @@
 @font-face{font-family:'Outfit';font-weight:700;font-style:normal;font-display:swap;src:url(polices/outfit-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:'Outfit';font-weight:800;font-style:normal;font-display:swap;src:url(polices/outfit-latin-800-normal.woff2) format('woff2')}
 @font-face{font-family:'Outfit';font-weight:900;font-style:normal;font-display:swap;src:url(polices/outfit-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:400;font-style:normal;font-display:swap;src:url(polices/plus-jakarta-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:600;font-style:normal;font-display:swap;src:url(polices/plus-jakarta-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:700;font-style:normal;font-display:swap;src:url(polices/plus-jakarta-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';font-weight:800;font-style:normal;font-display:swap;src:url(polices/plus-jakarta-sans-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:400;font-style:normal;font-display:swap;src:url(polices/baloo-2-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:600;font-style:normal;font-display:swap;src:url(polices/baloo-2-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:700;font-style:normal;font-display:swap;src:url(polices/baloo-2-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:800;font-style:normal;font-display:swap;src:url(polices/baloo-2-latin-800-normal.woff2) format('woff2')}
 
-/* Essai de polices : ?police=1 (Nunito, ronde et chaleureuse), 2 (Poppins, moderne), 3 (Outfit, légère).
+/* Essai de polices : ?police=1 Nunito, 2 Poppins, 3 Outfit, 4 Plus Jakarta Sans, 5 Baloo 2.
    ?police=0 revient à la police du système. Le choix est gardé sur l'appareil. */
 html[data-police="1"]{--police:'Nunito',system-ui,sans-serif}
 html[data-police="2"]{--police:'Poppins',system-ui,sans-serif}
 html[data-police="3"]{--police:'Outfit',system-ui,sans-serif}
-html[data-police="2"] body{letter-spacing:-.005em}
+html[data-police="4"]{--police:'Plus Jakarta Sans',system-ui,sans-serif}
+html[data-police="5"]{--police:'Baloo 2',system-ui,sans-serif}
+html[data-police="5"] body{font-size:18px}
+#choix-police{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9999;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;
+  background:#0A2343;color:#fff;padding:8px 10px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 12px/1 system-ui,sans-serif;max-width:94vw}
+#choix-police button{font:600 12px/1 system-ui,sans-serif;padding:8px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer}
+#choix-police button.on{background:#58E8D6;color:#0A2343;border-color:#58E8D6}

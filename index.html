@@ -76,5 +76,9 @@
 <script src="icones.js"></script>
 <script src="lexique.js"></script>
 <script src="app.js"></script>
+<div id="choix-police" aria-label="Essai de polices (temporaire)"><span>Police :</span>
+<button data-p="0">Système</button><button data-p="1">1 Nunito</button><button data-p="2">2 Poppins</button><button data-p="3">3 Outfit</button><button data-p="4">4 Jakarta</button><button data-p="5">5 Baloo</button></div>
+<script>(function(){var b=document.getElementById("choix-police"),h=document.documentElement;function m(){var c=h.getAttribute("data-police")||"0";b.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.p===c)})}
+b.onclick=function(e){var p=e.target.dataset&&e.target.dataset.p;if(p===undefined)return;if(p==="0"){h.removeAttribute("data-police");try{localStorage.removeItem("yoka_police")}catch(_){}}else{h.setAttribute("data-police",p);try{localStorage.setItem("yoka_police",p)}catch(_){}}m()};m()})()</script>
 </body>
 </html>
