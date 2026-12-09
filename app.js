@@ -99,8 +99,15 @@ function pertinence(b, terme) {
     const formes = synonyms[mot] || [mot];
     if (formes.some(f => { const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g); })) direct++;
   }
-  if (direct === mots.length) return 10 + mots.length;
   const cats = univers(mots);
+  // Tous les mots trouvés chez la boutique : on départage par l'univers,
+  // sinon « casque moto » met à égalité un motard et un vendeur de casques
+  // audio Motorola.
+  if (direct === mots.length) {
+    let bonus = 0;
+    for (const c of (b.categories || [])) if (cats.has(c)) bonus += cats.get(c);
+    return 10 + mots.length + bonus;
+  }
   let poids = 0, touches = 0;
   for (const c of (b.categories || [])) if (cats.has(c)) { touches++; poids += cats.get(c); }
   if (touches) return (b.type === 'spécialisée' ? 6 : 3) + poids * 2 + touches + direct;
