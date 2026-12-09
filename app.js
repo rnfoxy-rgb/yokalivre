@@ -314,7 +314,9 @@ function ouvrirAvis(b) {
 
 // Boutique installée dans un territoire d'outre-mer (le champ pays porte alors
 // le nom du territoire) : l'« interdom », souvent plus rapide et sans métropole.
-const estOutreMer = b => !!b.pays && TERRITOIRES.some(t => t.nom === b.pays);
+// Îles voisines hors outre-mer français, rangées avec lui (boutiques des escales de croisière).
+const ILES_VOISINES = ['Sint Maarten', 'Sainte-Lucie', 'Dominique', 'Antigua-et-Barbuda', 'Barbade', 'Curaçao', 'Aruba', 'Trinité-et-Tobago'];
+const estOutreMer = b => !!b.pays && (TERRITOIRES.some(t => t.nom === b.pays) || ILES_VOISINES.includes(b.pays));
 
 function fiche(b, terme, territoireId) {
   const st = statutVers(b, territoireId);
@@ -347,7 +349,7 @@ function fiche(b, terme, territoireId) {
   pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
   if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'hors-taxe');
   if (b.sur_place || (estOutreMer(b) && b.pays === nomZone)) pastille('sur place', 'type', 'boutique-locale');
-  else if (estOutreMer(b)) pastille('expédie depuis ' + avecArticle(b.pays), 'eco', 'boutique-locale');
+  else if (estOutreMer(b)) pastille('expédie depuis ' + (ILES_VOISINES.includes(b.pays) ? b.pays : avecArticle(b.pays)), 'eco', 'boutique-locale');
   if (b.partenaire_verifie) pastille('partenaire vérifié', '');
   corps.append(pastilles);
   const ra = resumeAvis(b); if (ra) corps.append(ra);
@@ -816,7 +818,7 @@ async function demarrer() {
     const PAYS_VISES = ['France', 'Allemagne', 'Royaume-Uni', 'États-Unis', 'Espagne', 'Italie', 'Belgique',
       'Pays-Bas', 'Suisse', 'Canada', 'Portugal', 'Chine'];
     const nb = p => BOUTIQUES.filter(b => b.pays === p).length;
-    const noms = new Set(TERRITOIRES.map(t => t.nom));
+    const noms = new Set([...TERRITOIRES.map(t => t.nom), ...ILES_VOISINES]);
     const pays = [...new Set([...PAYS_VISES, ...BOUTIQUES.map(b => b.pays).filter(Boolean)])]
       .filter(p => !noms.has(p))
       .sort((a, b) => nb(b) - nb(a) || a.localeCompare(b));
@@ -824,8 +826,8 @@ async function demarrer() {
     const om = [...new Set(BOUTIQUES.map(b => b.pays).filter(p => noms.has(p)))].sort((a, b) => a.localeCompare(b));
     if (om.length) {
       const g = document.createElement('optgroup');
-      g.label = 'Depuis les Outre-mer';
-      g.append(new Option('Toutes les boutiques d’outre-mer (' + BOUTIQUES.filter(estOutreMer).length + ')', '__om'));
+      g.label = 'Depuis les îles';
+      g.append(new Option('Toutes les boutiques des îles (' + BOUTIQUES.filter(estOutreMer).length + ')', '__om'));
       for (const p of om) g.append(new Option(p + ' (' + nb(p) + ')', p));
       origine.append(g);
     }
