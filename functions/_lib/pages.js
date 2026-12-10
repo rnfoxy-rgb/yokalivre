@@ -112,7 +112,7 @@ ${noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<link rel="c
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/polices.css">
 <link rel="stylesheet" href="/style.css?v=20261209m">
-<link rel="stylesheet" href="/pages.css?v=1">
+<link rel="stylesheet" href="/pages.css?v=2">
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>

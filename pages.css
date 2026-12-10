@@ -27,3 +27,7 @@ details.plus>summary::-webkit-details-marker{display:none}
 details.plus[open]>summary{margin-bottom:14px}
 .pied-territoires b{display:block;margin-bottom:8px}
 .pied-liste{list-style:none;margin:0 auto;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;max-width:720px;text-align:left}
+
+/* Le pied de page a la même largeur que le grand bloc blanc, sur toutes les pages. */
+footer{width:min(94%,1120px);box-sizing:border-box}
+.pied-liste{max-width:none}
