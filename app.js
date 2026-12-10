@@ -384,7 +384,8 @@ function fiche(b, terme, territoireId) {
     s.append(document.createTextNode(texte));
     pastilles.append(s);
   };
-  if (st === 'confirme') pastille('Livraison confirmée', '', 'livraison-confirmee');
+  const lt = (b.livraisons || []).find(x => x.territoire_id === territoireId) || {};
+  if (st === 'confirme') pastille(lt.libelle || 'Livraison confirmée', '', 'livraison-confirmee');
   else if (st === 'declare') pastille('Déclarée par la boutique', 'doute', 'livraison-declaree');
   else if (st === 'exclu') pastille('Ne livre pas ' + avecArticle(nomZone), 'non', 'ne-livre-pas');
   else pastille('À vérifier', 'doute', 'livraison-declaree');
@@ -408,6 +409,16 @@ function fiche(b, terme, territoireId) {
   if (dit(b.transporteur)) quoi.push('Transporteur : ' + b.transporteur);
   if (dit(b.taxes)) quoi.push(b.taxes);
   if (quoi.length) corps.append(elt('p', quoi.join(' · '), 'conditions'));
+  if (lt.note) {                       // restriction propre à ce territoire, avec sa preuve
+    const p = elt('p', lt.note + ' ', 'conditions');
+    if (lt.preuve_url && /^https:\/\//.test(lt.preuve_url)) {
+      const a = elt('a', 'Voir la preuve');
+      a.href = lt.preuve_url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      suivreClic(a, b, 'source');
+      p.append(a);
+    }
+    corps.append(p);
+  }
 
   // Source cassée 2 contrôles de suite (robot quotidien) : le lien n'est plus affiché
   if (b.source && !((b.source_echecs || 0) >= 2)) {
@@ -861,13 +872,32 @@ async function choisirDestination() {
 
 document.addEventListener('click', e => { if (e.target && e.target.id === 'proposer') { e.preventDefault(); ouvrirProposition(); } });
 
+// APERÇU SEULEMENT : sur une adresse *.pages.dev, un fichier de corrections proposées est superposé
+// aux données (rien n'est écrit en base). Sur yokalivre.fr, cette fonction ne fait rien.
+async function appliqueCorrectionsApercu(livr) {
+  if (!/\.pages\.dev$/.test(location.hostname)) return;
+  try {
+    await new Promise((ok, ko) => {
+      const sc = document.createElement('script');
+      sc.src = 'apercu-corrections.js?v=1'; sc.onload = ok; sc.onerror = ko;
+      document.head.append(sc);
+    });
+  } catch (e) { return; }
+  for (const c of (window.APERCU_CORRECTIONS || [])) {
+    const l = livr.find(x => x.boutique_id === c.boutique_id && x.territoire_id === c.territoire_id);
+    if (l) Object.assign(l, c); else livr.push({ ...c });
+  }
+}
+
 async function demarrer() {
   try {
     const [terr, bout, livr] = await Promise.all([
       lire('/territoires?select=id,nom&order=id'),
       lire('/boutiques?select=*&order=nom'),
-      lire('/livraisons?select=boutique_id,territoire_id,statut')
+      lire('/livraisons?select=boutique_id,territoire_id,statut,libelle,note,preuve_url')
+        .catch(() => lire('/livraisons?select=boutique_id,territoire_id,statut'))   // colonnes pas encore créées : comportement d'avant
     ]);
+    await appliqueCorrectionsApercu(livr);
     TERRITOIRES = terr;
     const parBoutique = new Map();
     for (const l of livr) {
