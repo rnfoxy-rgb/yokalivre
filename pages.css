@@ -19,3 +19,4 @@
 .page-texte ul.points{padding-left:20px;line-height:1.6;max-width:70ch}
 .pied-territoires{margin-bottom:10px;line-height:1.9}
 .presentation{max-width:70ch;margin:26px auto 0;color:var(--texte-doux);font-size:.9rem;line-height:1.55;text-align:center}
+.fiche-p .badge{margin-right:4px}.fiche-p .etiquettes{display:flex;flex-wrap:wrap;gap:6px}

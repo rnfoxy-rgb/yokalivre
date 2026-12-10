@@ -78,14 +78,14 @@ function fiche(b) {
   const source = urlSure(b.source) && !((b.source_echecs || 0) >= 2)
     ? `<a href="${esc(urlSure(b.source))}" target="_blank" rel="noopener noreferrer">Voir la source</a>${b.verifie_le ? ` <span class="note">lue le ${esc(dateFr(b.verifie_le))}</span>` : ''}` : '';
   const site = urlSure(b.url);
-  return `<article class="fiche-p">
+  return `<div class="fiche-p">
   <h3>${site ? `<a href="${esc(site)}" target="_blank" rel="noopener noreferrer">${esc(b.nom)}</a>` : esc(b.nom)}</h3>
   <p class="etiquettes"><span class="badge">Livraison confirmée</span> <span class="badge type">${b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne'}</span>${b.hors_tva ? ' <span class="badge eco">facturé hors TVA</span>' : ''}</p>
   ${cats.length ? `<p class="univers-fiche">${esc(cats.join(' · '))}</p>` : ''}
   ${conds.length ? `<p class="conditions">${esc(conds.join(' · '))}</p>` : ''}
   ${source ? `<p class="ligne-source">${source}</p>` : ''}
   ${site ? `<p><a class="primaire" href="${esc(site)}" target="_blank" rel="noopener noreferrer">Voir la boutique</a></p>` : ''}
-</article>`;
+</div>`;
 }
 
 function gabarit({ titre, description, chemin, h1, intro, corps, ariane, noindex, pied }) {
