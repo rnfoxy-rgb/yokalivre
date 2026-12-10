@@ -138,11 +138,25 @@ ${noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<link rel="c
 </html>`;
 }
 
-const piedTerritoires = data => data.territoires.map(t => `<a href="/${esc(t.slug)}">${esc(t.nom)}</a>`).join(' · ');
+const piedTerritoires = data => '<ul class="pied-liste">' + data.territoires.map(t => `<li><a href="/${esc(t.slug)}">${esc(t.nom)}</a></li>`).join('') + '</ul>';
 
 function liensTerritoires(data, courant) {
   return `<nav class="autres" aria-label="Autres territoires"><h2>Autres territoires</h2><ul>${data.territoires.filter(t => t.slug !== courant)
     .map(t => `<li><a href="/${esc(t.slug)}">Boutiques qui livrent ${esc(lieu(t.nom))}</a></li>`).join('')}</ul></nav>`;
+}
+
+export const LIMITE_FICHES = 12, LIMITE_UNIVERS = 8;
+function blocFiches(liste) {
+  if (liste.length <= LIMITE_FICHES) return `<div class="liste-p">${liste.map(fiche).join('\n')}</div>`;
+  const reste = liste.slice(LIMITE_FICHES);
+  return `<div class="liste-p">${liste.slice(0, LIMITE_FICHES).map(fiche).join('\n')}</div>
+  <details class="plus"><summary>Voir les ${reste.length} autres boutiques</summary><div class="liste-p">${reste.map(fiche).join('\n')}</div></details>`;
+}
+function blocUnivers(unis, terr) {
+  const li = u => `<li><a href="/${esc(terr.slug)}/${esc(u.slug)}">${esc(u.nom)}</a> <span class="note">(${u.boutiques.length})</span></li>`;
+  if (unis.length <= LIMITE_UNIVERS) return `<ul class="univers-liste">${unis.map(li).join('')}</ul>`;
+  return `<ul class="univers-liste">${unis.slice(0, LIMITE_UNIVERS).map(li).join('')}</ul>
+  <details class="plus"><summary>Voir tous les univers (${unis.length})</summary><ul class="univers-liste">${unis.slice(LIMITE_UNIVERS).map(li).join('')}</ul></details>`;
 }
 
 export function pageTerritoire(data, terrSlug) {
@@ -156,10 +170,9 @@ export function pageTerritoire(data, terrSlug) {
     ? `<p class="chapeau">${n} boutique${n > 1 ? 's' : ''} en ligne ${n > 1 ? 'livrent' : 'livre'} ${esc(ou)}, d'après les conditions relevées sur leurs propres sites. Chaque fiche renvoie à la page officielle qui l'atteste, avec la date de lecture. Le classement ne dépend d'aucune rémunération.</p>
   <p><a class="primaire" href="/?d=${esc(terr.slug)}">Chercher un article ${esc(ou)}</a></p>`
     : `<p class="chapeau">Aucune boutique n'est encore confirmée ${esc(ou)}. Le site s'enrichit chaque jour : <a href="/">cherchez un article</a> ou proposez une boutique que vous connaissez.</p>`;
-  const blocUnivers = unis.length ? `<h2>Choisir un univers ${esc(ou)}</h2><ul class="univers-liste">${unis
-    .map(u => `<li><a href="/${esc(terr.slug)}/${esc(u.slug)}">${esc(u.nom)}</a> <span class="note">(${u.boutiques.length})</span></li>`).join('')}</ul>` : '';
-  const corps = `${blocUnivers}
-  ${n ? `<h2>Toutes les boutiques qui livrent ${esc(ou)}</h2><div class="liste-p">${liste.map(fiche).join('\n')}</div>` : ''}
+  const blocU = unis.length ? `<h2>Choisir un univers ${esc(ou)}</h2>${blocUnivers(unis, terr)}` : '';
+  const corps = `${blocU}
+  ${n ? `<h2>Les boutiques qui livrent ${esc(ou)}</h2>${blocFiches(liste)}` : ''}
   ${liensTerritoires(data, terr.slug)}`;
   return gabarit({
     titre: `Boutiques qui livrent ${ou} — Yokalivré`,
@@ -179,7 +192,7 @@ export function pageUnivers(data, terrSlug, univSlug) {
   const ou = lieu(terr.nom), n = u.boutiques.length;
   const intro = `<p class="chapeau">${n} boutique${n > 1 ? 's' : ''} du rayon « ${esc(u.nom)} » ${n > 1 ? 'livrent' : 'livre'} ${esc(ou)}, d'après les conditions relevées sur leurs propres sites.</p>
   <p><a class="primaire" href="/?d=${esc(terr.slug)}&amp;u=${esc(u.slug)}">Chercher dans ce rayon</a></p>`;
-  const corps = `<div class="liste-p">${u.boutiques.map(fiche).join('\n')}</div>
+  const corps = `${blocFiches(u.boutiques)}
   <p><a href="/${esc(terr.slug)}">← Toutes les boutiques qui livrent ${esc(ou)}</a></p>
   ${liensTerritoires(data, terr.slug)}`;
   return gabarit({
