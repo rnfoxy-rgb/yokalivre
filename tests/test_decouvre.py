@@ -294,6 +294,68 @@ class EssaiABlanc(unittest.TestCase):
         self.assertTrue(any("outillage" in q and "Mayotte" in q for q in qs))
 
 
+def page_titre(titre, corps):
+    return f"<html><head><title>{titre}</title></head><body>{corps}</body></html>"
+
+
+class CorrectionsEssai2(unittest.TestCase):
+    """Cas relevés au second essai « Outillage → Mayotte » (10/12/2026)."""
+
+    def test_temoin_may_play_tech_confirme_malgre_hors_frais_de_livraison(self):
+        r = verifie({"/": page(""), "/content/livraison-et-frais": page(
+            "<p>Nous livrons exclusivement sur l’ensemble de Mayotte.</p>"
+            "<p>La TVA n’est pas applicable à Mayotte (article 294-1° du Code général des impôts) : "
+            "le prix affiché est le prix payé, hors frais de livraison.</p>")}, 4, serp="/content/livraison-et-frais")
+        x = r["destinations"][4]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertIn("livrons", x["extrait"])
+        self.assertFalse(any("contradiction" in z for z in x["restrictions"]))
+
+    def test_diamant_garantie_delivrance_nom_de_la_societe_pas_confirme(self):
+        cgv = page_titre("Conditions générales de vente | Diamant Mayotte",
+            "<p>Durant les six premiers mois suivant la délivrance des Marchandises le Client est dispensé de rapporter "
+            "la preuve, celle-ci pesant sur Diam Mayotte.</p>"
+            "<p>Article 10 - Pièces détachées Diam Mayotte s’engage à fournir les pièces sous un délai de 2 mois maximum.</p>")
+        r = verifie({"/": page(""), "/conditions-generales-de-vente": cgv}, 4, serp="/conditions-generales-de-vente")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_agence_a_mayotte_location_pas_une_livraison(self):
+        r = verifie({"/": page(""), "/blog": page(
+            "<p>La présence de CDL Réunion avec 4 agences sur l’île et une agence à Mayotte garantit une disponibilité, "
+            "une réactivité et un conseil de proximité.</p><p>Nos agences : Mayotte — Zone industrielle, 0269 00 00 00</p>")},
+            4, serp="/blog")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_question_de_faq_pas_une_promesse(self):
+        r = verifie({"/": page(""), "/faq": page("<p>Livrez-vous à Mayotte ?</p>")}, 4, serp="/faq")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_boutique_locale_grande_terre_restriction_visible(self):
+        accueil = page_titre("Quincaillerie à Mayotte – Grande-Terre | Maison Na Habitat",
+                             "<p>🚚 Livraison sur toute la Grande-Terre</p><p>Retrait à Longoni ou Malamani</p>")
+        r = verifie({"/": accueil}, 4)
+        self.assertTrue(r["local"])
+        x = r["destinations"][4]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertIn("livraison limitée à la Grande-Terre", x["restrictions"])
+
+    def test_boutique_locale_sur_chantier_et_devis(self):
+        accueil = page_titre("Quincaillerie à Mayotte : matériaux et outillage | CBA quincailleries",
+                             "<p>LIVRAISON SUR CHANTIER À MAYOTTE · DEVIS GRATUIT</p>")
+        r = verifie({"/": accueil}, 4)
+        x = r["destinations"][4]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertIn("livraison sur chantier", x["restrictions"])
+        self.assertIn("sur devis", x["restrictions"])
+
+    def test_filtre_outillage_fracomex_oui_annuaires_et_hors_sujet_non(self):
+        self.assertTrue(d.pertinent("Outillage", "Eléctricité / Quincaillerie / Sanitaire · Fracomex Mayotte", "", "fracomex.yt", "", ""))
+        self.assertFalse(d.pertinent("Outillage", "Quincaillerie en Mayotte - Mamoudzou", "", "pagesjaunes.fr", "", ""))
+        self.assertFalse(d.pertinent("Outillage", "Annuaire Professionnel de Mayotte", "", "mayotte-annupro.com", "", ""))
+        self.assertFalse(d.pertinent("Outillage", "Tour Edge Golf Official Site", "", "touredge.com", "", "golf clubs"))
+        self.assertFalse(d.pertinent("Outillage", "EQUIPELEC MAYOTTE à Mamoudzou", "", "infogreffe.fr", "", ""))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

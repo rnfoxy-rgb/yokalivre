@@ -183,7 +183,7 @@ def serpapi_recherche(q, cle, session=requests):
 # Sites qui ne sont pas des boutiques d'origine : moteurs, réseaux sociaux, transporteurs,
 # réexpéditeurs, forums, administrations.
 HOTES_ECARTES = re.compile(
-    r"(^|\.)(google|bing|facebook|instagram|youtube|tiktok|pinterest|linkedin|twitter|x|reddit|wikipedia|"
+    r"(^|\.)(pagesjaunes|infogreffe|pappers|kompass|societe|yelp|tripadvisor|google|bing|facebook|instagram|youtube|tiktok|pinterest|linkedin|twitter|x|reddit|wikipedia|"
     r"quora|medium|laposte|colissimo|chronopost|dhl|ups|fedex|usps|royalmail|ems|colisexpat|easy-delivery|"
     r"mondialrelay|shopify|woocommerce|trustpilot|gouv|douane|service-public|europa)\.", re.I)
 
@@ -223,8 +223,20 @@ NEG_FORT = re.compile(
 # phrase donne un tarif ou un délai chiffré (« EMS 3 200 JPY, surface mail not available ») :
 # la phrase est alors mixte et reste « à vérifier ».
 NEG_FAIBLE = re.compile(
-    r"not (?:available|eligible)|excluding|except\b|exclud|restricted|\bhors\b|\bsauf\b|exclu|ausgenommen|"
+    r"not (?:available|eligible)|\bexcluding\b|except\b|\bexclud\w*|restricted|\bhors\b|\bsauf\b|\bexclu(?:s|e|es)?\b|ausgenommen|"
     r"excepto|salvo|escluso|exceto|除く", re.I)
+# « hors frais de livraison », « excluding VAT » : réserve sur le PRIX, pas une exclusion de destination.
+QUALIF_PRIX = re.compile(
+    r"\bhors (?:frais|taxes?|tva|ht|droits|douane|port|livraison|options?|supplements?)\b[^.;,:]{0,30}|"
+    r"\bexcluding (?:vat|tax(?:es)?|duties|shipping|delivery|fees|postage)\b|\bexclusive of (?:vat|tax(?:es)?|shipping)\b", re.I)
+# Une livraison proposée par la boutique : verbe ou nom de livraison/expédition (« délivrance » n'en est pas une).
+LIVRE = re.compile(
+    r"\blivr|\bexpedi|\benvoi|\bship|\bdeliver|\bversand|\bliefer|\benvio|\bspedi|\bverzend|\bentrega|送料|配送|"
+    r"\bcolis\b|\bpostage", re.I)
+# Montant ou transporteur : une phrase de tarif postal compte aussi (« EMS 3 200 JPY »).
+TARIF_POSTAL = re.compile(r"\bems\b|\bport\b|frais de port|\d\s?(?:€|eur|usd|jpy|gbp|cad|aud|chf|xpf|\$|£|¥|円)", re.I)
+ZONES_LOCALES = re.compile(r"grande.?terre|petite.?terre|toute l.?ile|sur l.?ile|chantier|mamoudzou|a domicile|sur place", re.I)
+TLD_TERRITOIRE = {0: "mq", 1: "gp", 2: "gf", 3: "re", 4: "yt", 7: "pm", 8: "pf", 9: "nc", 10: "wf"}
 MONDIAL = re.compile(
     r"worldwide|world wide|ship(?:s|ping)? (?:internationally|globally)|international shipping|"
     r"livraison (?:mondiale|internationale)|weltweit|todo el mundo|en todo el mundo|in tutto il mondo|"
@@ -329,7 +341,7 @@ def tarif_selection(texte, tid):
     return ("Tarif affiché pour la destination sélectionnée : " + ligne)[:260], indispo[:3]
 
 
-def analyse_texte(texte, menu_texte, url, hote_site, selection=None):
+def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None):
     """Rend {tid: {positifs, exclusions, vagues, menus, restrictions}} pour cette page."""
     res = {tid: {"pos": [], "excl": [], "vague": [], "menu": [], "restr": []} for tid in NOMS}
     for tid, ex in listes_exclusion(texte).items():
@@ -348,6 +360,7 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None):
     for ph in phrases(texte):
         brut = re.sub(r"\s+", " ", ph)
         p = plat(ph)
+        pn = QUALIF_PRIX.sub(" ", p)               # texte servant à chercher des refus
         a_global_excl = any(re.search(x, p) for x in EXCLUSIONS)
         a_global_pos = any(re.search(g, p) for g in GLOBAL_POSITIF) or bool(MONDIAL.search(p))
         if a_global_excl:
@@ -359,17 +372,33 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None):
                 continue
             if menu_probable(brut):
                 res[tid]["menu"].append(brut[:260])
-            elif NEG_FORT.search(p) or a_global_excl or (NEG_FAIBLE.search(p) and not re.search(r"\d", p)):
+            elif NEG_FORT.search(pn) or a_global_excl or (NEG_FAIBLE.search(pn) and not re.search(r"\d", pn)):
                 res[tid]["excl"].append(brut[:260])
-            elif NEG_FAIBLE.search(p):
+            elif NEG_FAIBLE.search(pn):
                 res[tid]["vague"].append(brut[:260])
                 res[tid]["restr"].append("phrase mixte (tarif + « non disponible ») : " + brut[:160])
-            elif CONTEXTE.search(p):
+            elif "?" in brut:                          # question de FAQ : pas une promesse de la boutique
+                res[tid]["vague"].append(brut[:260])
+            elif LIVRE.search(pn) or TARIF_POSTAL.search(p):
                 res[tid]["pos"].append(brut[:260])
+                if local == tid:
+                    res[tid]["restr"] += restrictions_locales(p)
+            elif CONTEXTE.search(p):                   # « délai », « frais », « prix » seuls : pas assez
+                res[tid]["vague"].append(brut[:260])
             else:
                 res[tid]["vague"].append(brut[:260])
             if RESTRICTION.search(p) and not menu_probable(brut):
                 res[tid]["restr"].append(brut[:200])
+
+    # Boutique installée sur place : « Livraison sur toute la Grande-Terre » ne nomme pas toujours l'île.
+    if local is not None:
+        for ph in phrases(texte):
+            brut = re.sub(r"\s+", " ", ph)
+            p = plat(ph)
+            if "?" not in brut and len(brut) < 400 and LIVRE.search(QUALIF_PRIX.sub(" ", p)) and ZONES_LOCALES.search(p) \
+                    and not NEG_FORT.search(p):
+                res[local]["pos"].append(brut[:260])
+                res[local]["restr"] += restrictions_locales(p)
 
     # Territoires vus seulement dans les menus déroulants / listes de pays (<select>, <option>)
     pm = plat(menu_texte)
@@ -377,6 +406,26 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None):
         if m.search(pm):
             res[tid]["menu"].append("territoire présent dans un menu déroulant de pays")
     return res, global_excl, global_vague
+
+
+def restrictions_locales(p):
+    """Réserves lisibles dans la phrase de livraison d'une boutique installée sur place (texte déjà « plat »)."""
+    r = []
+    if re.search(r"grande.?terre", p) and not re.search(r"petite.?terre", p):
+        r.append("livraison limitée à la Grande-Terre")
+    if "chantier" in p:
+        r.append("livraison sur chantier")
+    if "devis" in p:
+        r.append("sur devis")
+    return r
+
+
+def est_local(tid, nom, hote_site):
+    """Boutique installée sur le territoire : extension du pays (.yt…) ou « … à Mayotte » dans son titre."""
+    tld = TLD_TERRITOIRE.get(tid)
+    if tld and (hote_site or "").endswith("." + tld):
+        return True
+    return bool(re.search(r"\b(?:a|en|au|aux)\s+(?:" + MOTIFS[tid].pattern + ")", plat(nom or "")))
 
 
 def pays_expedition(textes):
@@ -408,6 +457,8 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
         rap["incidents"].append(f"accueil injoignable ({etat})")
     elif soup.title and soup.title.string:
         rap["nom"] = re.sub(r"\s+", " ", soup.title.string).strip()[:120]
+    local = tid_cible if est_local(tid_cible, rap["nom"], rap["hote"]) else None
+    rap["local"] = local is not None
     if soup is not None:
         rap["texte_accueil"] = re.sub(r"\s+", " ", soup.get_text(" "))[:4000]
 
@@ -482,7 +533,7 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
             k = re.search(r'martinique', txt, re.I).start()
             rap.setdefault('apercu', []).append(repr(txt[max(0, k - 400):k + 60]))
         rap["pages_lues"].append(u)
-        res, ge, gv = analyse_texte(txt, menus, u, rap["hote"], selections.get(u))
+        res, ge, gv = analyse_texte(txt, menus, u, rap["hote"], selections.get(u), local)
         for tid, d in res.items():
             for genre, liste in d.items():
                 for ph in liste:
@@ -679,22 +730,37 @@ def propre(u):
     return urllib.parse.urlunparse(p._replace(query=urllib.parse.urlencode(q), fragment=""))
 
 
-def pertinent(categorie, *textes):
-    """Vrai si le site parle d'outillage (au moins 2 mots distincts, ou 1 dans le titre/adresse)."""
+TERMES_FORTS = re.compile(r"outillage|quincaillerie|[ée]lectroportatif|bricolage|power tools?|werkzeug|herramientas", re.I)
+ANNUAIRE = re.compile(r"annuaire|pages? jaunes|r[eé]pertoire d.entreprises", re.I)
+
+
+def pertinent(categorie, titre, extrait, hote_site, nom, texte_accueil):
+    """Le site vend-il de l'outillage ? Un terme fort (quincaillerie, outillage…) dans son titre ou sa
+    description suffit ; sinon il faut au moins 2 termes distincts dans le texte. Annuaires écartés."""
+    if HOTES_ECARTES.search(hote_site or ""):
+        return False
     if categorie != "Outillage":
         return True
-    texte = " ".join(t or "" for t in textes)
-    mots = {m.group(0).lower() for m in TERMES_OUTILLAGE.finditer(texte)}
-    return len(mots) >= 2
+    entete = " ".join(t or "" for t in (titre, nom, extrait, hote_site))
+    if ANNUAIRE.search(" ".join(t or "" for t in (titre, nom))):
+        return False
+    if TERMES_FORTS.search(entete):
+        return True
+    texte = " ".join(t or "" for t in (entete, texte_accueil))
+    return len({m.group(0).lower() for m in TERMES_OUTILLAGE.finditer(texte)}) >= 2
 
 
 def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
-              langues=("fr", "en"), max_requetes=4, max_candidats=MAX_CANDIDATS, ciblees=False):
+              langues=("fr", "en"), max_requetes=4, max_candidats=MAX_CANDIDATS, ciblees=False, rejoue=None):
     """Rend (lignes, ecartes, notes). N'écrit rien nulle part."""
     notes, trouves = [], {}
     reqs = requetes_ciblees(tid, categorie, max_requetes) if ciblees else requetes(tid, categorie, list(langues), maximum=max_requetes)
     nb = 0
     bilan = []
+    if rejoue is not None:                       # adresses déjà trouvées : aucune requête SerpApi
+        reqs = []
+        for x in rejoue:
+            trouves[x["hote"]] = (x["site"], x.get("url") or x["site"], x.get("requete") or "", x.get("titre"), x.get("extrait"))
     for r in reqs:
         try:
             liste = recherche(r["q"], cle_serpapi)
@@ -711,7 +777,9 @@ def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 trouves[h] = (site_de(x["url"]), x["url"], r["q"], x.get("titre"), x.get("extrait"))
                 nouveaux += 1
         bilan.append({"q": r["q"], "resultats": len(liste), "nouveaux": nouveaux, "sites": []})
-    notes.insert(0, f"{nb}/{len(reqs)} requêtes SerpApi réussies ; {len(trouves)} sites distincts trouvés.")
+    essai_lot.derniers = dict(trouves)
+    notes.insert(0, (f"Rejeu : {len(trouves)} adresses lues depuis le fichier, 0 requête SerpApi." if rejoue is not None
+                     else f"{nb}/{len(reqs)} requêtes SerpApi réussies ; {len(trouves)} sites distincts trouvés."))
     lignes, ecartes = [], []
     if not trouves:
         return lignes, ecartes, notes, bilan
@@ -738,7 +806,9 @@ def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_rech
             annu = f"oui : {b['nom']} (id {b['id']}, base : {etat_base})"
         else:
             annu = "NON — absente"
-        lignes.append({"hote": h, "nom": rap.get("nom") or "", "annuaire": annu, "statut": d["statut"],
+        origine = (f"livre depuis {NOMS[tid]['fr'][0]} (boutique installée sur place)" if rap.get("local")
+                   else "expédie depuis l'extérieur / non précisé")
+        lignes.append({"hote": h, "nom": rap.get("nom") or "", "annuaire": annu, "statut": d["statut"], "origine": origine,
                        "preuve": propre(d.get("preuve_url")), "restrictions": " ; ".join(d.get("restrictions") or []),
                        "requete": q})
     for b in bilan:
@@ -763,11 +833,11 @@ def tableau(lignes, notes, tid, categorie, ecartes=(), bilan=(), tem=None):
                 f"- {rap['site']} : {d['statut']} ; preuve : {propre(d.get('preuve_url'))} ; extrait : {_cellule(d.get('extrait'))[:220]} ; "
                 f"restrictions : {_cellule(' ; '.join(d.get('restrictions') or [])) or 'aucune'}", ""]
     out.append("## Boutiques pertinentes")
-    out.append("| Site | Nom lu | Dans l'annuaire ? | Livraison Mayotte | Lien de preuve | Restrictions |")
-    out.append("|---|---|---|---|---|---|")
+    out.append("| Site | Nom lu | Dans l'annuaire ? | Origine | Livraison | Lien de preuve | Restrictions |")
+    out.append("|---|---|---|---|---|---|---|")
     ordre = {"confirme": 0, "a_verifier": 1, "exclu": 2, "aucune_preuve": 3}
     for l in sorted(lignes, key=lambda x: (ordre.get(x["statut"], 4), "absente" not in x["annuaire"])):
-        out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "statut", "preuve", "restrictions")) + " |")
+        out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "origine", "statut", "preuve", "restrictions")) + " |")
     out += ["", f"## Écartés (ne vendent pas d'outillage) : {len(ecartes)}"]
     out += [f"- {e['hote']} — {_cellule(e['nom'])[:70]}" for e in ecartes]
     out += ["", "## Requêtes : sites pertinents trouvés / confirmés"]
@@ -789,11 +859,22 @@ def main():
         # « territoire|catégorie[|nb de requêtes ciblées en français[|page témoin]] » ; rien n'est écrit
         champs = (a[1].split("|") + ["", "", ""])[:4]
         tid, cat = int(champs[0]), champs[1].strip() or None
-        n = int(champs[2]) if champs[2].strip() else 0
+        rejoue = None
+        if champs[2].startswith("rejoue:"):          # « rejoue:chemin.json » : adresses déjà connues, 0 requête
+            with open(champs[2][7:], encoding="utf-8") as f:
+                rejoue = json.load(f)["sites"]
+            n = 0
+        else:
+            n = int(champs[2]) if champs[2].strip() else 0
         lignes, ecartes, notes, bilan = essai_lot(tid, cat, os.environ.get("SERPAPI_KEY", "").strip(),
-                                                  max_requetes=n or 4, ciblees=bool(n))
+                                                  max_requetes=n or 4, ciblees=bool(n), rejoue=rejoue,
+                                                  max_candidats=60 if rejoue else MAX_CANDIDATS)
         tem = temoin(champs[3].strip(), tid) if champs[3].strip() else None
         print(tableau(lignes, notes, tid, cat, ecartes, bilan, tem))
+        if rejoue is None:           # pour rejouer plus tard sans dépenser de recherches
+            print("\n## Adresses trouvées (JSON, pour rejouer sans SerpApi)")
+            print(json.dumps([{"hote": h, "site": v[0], "url": v[1], "requete": v[2], "titre": v[3], "extrait": v[4]}
+                              for h, v in getattr(essai_lot, "derniers", {}).items()], ensure_ascii=False))
         return
     from demandes import Base
     cle_base = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()

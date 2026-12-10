@@ -1,0 +1,207 @@
+{
+ "description": "Adresses du 2e essai à blanc Outillage → Mayotte (10/12/2026) : 25 des 36 sites trouvés (les 11 autres n'avaient pas été lus, cap de 25 par essai, et leurs adresses n'ont pas été conservées). Rejouées sans SerpApi.",
+ "territoire_id": 4,
+ "categorie": "Outillage",
+ "sites": [
+  {
+   "hote": "maisonnahabitat.fr",
+   "site": "https://www.maisonnahabitat.fr",
+   "url": "https://www.maisonnahabitat.fr/",
+   "titre": "Quincaillerie à Mayotte – Grande-Terre / Maison Na Habitat",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "cdlreunion.com",
+   "site": "https://cdlreunion.com",
+   "url": "https://cdlreunion.com/location-vs-achat-pourquoi-louer-son-materiel-de-chantier-plutot-quacheter-a-la-reunion/",
+   "titre": "Location de matériel BTP La Reunion / CDL Réunion",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "cba-quincailleries.com",
+   "site": "https://cba-quincailleries.com",
+   "url": "https://cba-quincailleries.com/",
+   "titre": "Quincaillerie à Mayotte : matériaux et outillage / CBA quincailleries",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "hilti.fr",
+   "site": "https://www.hilti.fr",
+   "url": "https://www.hilti.fr/content/resources/faqs/local/frequently-asked-questions",
+   "titre": "Outillages, Systèmes de fixation et Logiciels pour le BTP - Hilti France",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mayotte.diamant-distribution.com",
+   "site": "https://mayotte.diamant-distribution.com",
+   "url": "https://mayotte.diamant-distribution.com/pages/conditions-generales-de-vente",
+   "titre": "Diam Mayotte : votre magasin de bricolage à Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mayplaytech.yt",
+   "site": "https://mayplaytech.yt",
+   "url": "https://mayplaytech.yt/content/livraison-et-frais",
+   "titre": "Informatique & Smartphones à Mayotte / MAY PLAY-TECH",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "bricoweb.fr",
+   "site": "https://www.bricoweb.fr",
+   "url": "https://www.bricoweb.fr/politique-de-livraison/",
+   "titre": "Bricoweb — Outillage, quincaillerie & aménagement extérieur",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "quincailleriedoujani.com",
+   "site": "https://quincailleriedoujani.com",
+   "url": "https://quincailleriedoujani.com/",
+   "titre": "Quincaillerie à Doujani Mayotte / Matériaux, outillage et bricolage",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "maydistri.com",
+   "site": "https://www.maydistri.com",
+   "url": "https://www.maydistri.com/",
+   "titre": "Matériaux de construction et Quincaillerie à Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mrbricolage.yt",
+   "site": "https://www.mrbricolage.yt",
+   "url": "https://www.mrbricolage.yt/conditions-generales-dutilisation/",
+   "titre": "Mr.Bricolage Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mobbtp.yt",
+   "site": "https://mobbtp.yt",
+   "url": "https://mobbtp.yt/conditions-generales-de-ventes",
+   "titre": "mobbtp.yt – La solution à tous vos travaux !",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "disma-may.com",
+   "site": "https://www.disma-may.com",
+   "url": "https://www.disma-may.com/policies/terms-of-sale",
+   "titre": "DISMA quincaillerie et matériaux de construction à Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "isleden.yt",
+   "site": "https://isleden.yt",
+   "url": "https://isleden.yt",
+   "titre": "isleden.yt",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "infogreffe.fr",
+   "site": "https://www.infogreffe.fr",
+   "url": "https://www.infogreffe.fr",
+   "titre": "EQUIPELEC MAYOTTE (523060689) à Mamoudzou",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "sophia.yt",
+   "site": "https://sophia.yt",
+   "url": "https://sophia.yt",
+   "titre": "Sophia - Mobilier, Électroménager et Déco Boutique en ligne",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "merci-merci.com",
+   "site": "https://www.merci-merci.com",
+   "url": "https://www.merci-merci.com",
+   "titre": "111 bd Beaumarchais - Magasin Mode & Maison – Merci Paris",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "miamland.com",
+   "site": "https://miamland.com",
+   "url": "https://miamland.com",
+   "titre": "Grossiste & Distributeur - Import/Export à Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "ryoshimoyama.com",
+   "site": "https://ryoshimoyama.com",
+   "url": "https://ryoshimoyama.com",
+   "titre": "RYO SHIMOYAMA",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "lafibre.info",
+   "site": "https://lafibre.info",
+   "url": "https://lafibre.info",
+   "titre": "La Fibre - Accueil",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "hoteudeals.com",
+   "site": "https://hoteudeals.com",
+   "url": "https://hoteudeals.com",
+   "titre": "HotEUDeals: Compare Prices Across Europe",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "pagesjaunes.fr",
+   "site": "https://www.pagesjaunes.fr",
+   "url": "https://www.pagesjaunes.fr",
+   "titre": "Quincaillerie en Mayotte - Mamoudzou",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "fracomex.yt",
+   "site": "https://fracomex.yt",
+   "url": "https://fracomex.yt",
+   "titre": "Eléctricité / Quincaillerie / Sanitaire · Fracomex Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "ballou976.com",
+   "site": "https://ballou976.com",
+   "url": "https://ballou976.com",
+   "titre": "Promo fin d'année à Mayotte : électroménager, meubles / Ballou N°1",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mayotte-annupro.com",
+   "site": "https://mayotte-annupro.com",
+   "url": "https://mayotte-annupro.com",
+   "titre": "Annuaire Professionnel de Mayotte et boutique en ligne des entreprises",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  },
+  {
+   "hote": "mayanadistrib.yt",
+   "site": "https://mayanadistrib.yt",
+   "url": "https://mayanadistrib.yt",
+   "titre": "Boutique en ligne à Mayotte",
+   "extrait": "",
+   "requete": "(essai du 10/12/2026)"
+  }
+ ]
+}
