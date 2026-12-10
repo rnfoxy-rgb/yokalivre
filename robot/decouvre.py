@@ -379,7 +379,7 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
                 res[tid]["restr"].append("phrase mixte (tarif + « non disponible ») : " + brut[:160])
             elif "?" in brut:                          # question de FAQ : pas une promesse de la boutique
                 res[tid]["vague"].append(brut[:260])
-            elif livraison_pres_du_territoire(pn, tid):
+            elif livraison_pres_du_territoire(pn, tid) and not nom_propre_territoire(brut, tid):
                 if GENERIQUE.search(pn) and local != tid:     # « livre principalement…, notamment… » : formule générale
                     res[tid]["vague"].append(brut[:260])
                     res[tid]["restr"].append("formulation générale (« principalement », « notamment ») : à vérifier sur la boutique")
@@ -399,7 +399,7 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
         for ph in phrases(texte):
             brut = re.sub(r"\s+", " ", ph)
             p = plat(ph)
-            if "?" not in brut and len(brut) < 400 and LIVRE.search(QUALIF_PRIX.sub(" ", p)) and ZONES_LOCALES.search(p) \
+            if "?" not in brut and len(brut) < 300 and livraison_et_zone_proches(QUALIF_PRIX.sub(" ", p)) \
                     and not NEG_FORT.search(p):
                 res[local]["pos"].append(brut[:260])
                 res[local]["restr"] += restrictions_locales(p)
@@ -416,11 +416,34 @@ DISTANCE_LIVRAISON = 150
 GENERIQUE = re.compile(r"principalement|g[eé]n[eé]ralement|habituellement|le plus souvent|en r[eè]gle g[eé]n[eé]rale|notamment|mainly|usually|generally", re.I)
 
 
+MOTS_NON_MARQUE = re.compile(r"^(?:livraison|livr\w+|exp[eé]di\w+|envoi|vers|sur|pour|dans|en|[àa]|au|aux|de|du|des|la|le|les|et|ou|partout|tout|toute|toutes|ile|[îi]le)$", re.I)
+
+
+def nom_propre_territoire(brut, tid):
+    """Vrai si toutes les mentions du territoire sont collées à un nom propre (« Diam Mayotte », « CDL Réunion »)."""
+    noms = [re.escape(n) for n in NOMS[tid]["fr"]]
+    trouve = False
+    for m in re.finditer(r"(\S+)\s+(?:" + "|".join(noms) + r")\b", brut):
+        trouve = True
+        mot = m.group(1).strip("«»\"'(),.:;")
+        if not (mot[:1].isupper() and len(mot) >= 2 and not MOTS_NON_MARQUE.match(mot)):
+            return False
+    return trouve and len(re.findall("|".join(noms), brut)) == len(re.findall(r"\S+\s+(?:" + "|".join(noms) + r")\b", brut))
+
+
 def livraison_pres_du_territoire(p, tid):
     """La phrase (texte « plat ») nomme le territoire à moins de 150 caractères d'un mot de livraison."""
     for m in MOTIFS[tid].finditer(p):
         zone = p[max(0, m.start() - DISTANCE_LIVRAISON):m.end() + DISTANCE_LIVRAISON]
         if LIVRE.search(QUALIF_PRIX.sub(" ", zone)) or TARIF_POSTAL.search(zone):
+            return True
+    return False
+
+
+def livraison_et_zone_proches(p, distance=60):
+    """Un mot de livraison et une zone locale (Grande-Terre, chantier…) à moins de 60 caractères l'un de l'autre."""
+    for z in ZONES_LOCALES.finditer(p):
+        if LIVRE.search(p[max(0, z.start() - distance):z.end() + distance]):
             return True
     return False
 

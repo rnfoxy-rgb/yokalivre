@@ -409,3 +409,11 @@ class EssaiCible(unittest.TestCase):
         self.assertIn("oui : Midmanu", lignes[0]["annuaire"])      # même domaine, sous-domaine différent
         self.assertNotIn("srsltid", lignes[0]["preuve"])
         self.assertIn("x=1", lignes[0]["preuve"])
+
+
+class LocalSansTerritoireNomme(unittest.TestCase):
+    def test_cgu_fidelite_sur_place_livraison_lointaine_pas_confirme(self):
+        txt = ("Le programme de fidélité Mr.Bricolage Mayotte est réservé aux membres, qui présentent leur carte sur place en magasin "
+               "pour cumuler des avantages, et les cadeaux sont ensuite envoyés ou livrés selon le choix du membre.")
+        r = verifie({"/": page_titre("Mr.Bricolage Mayotte", "<p>Bienvenue.</p>"), "/cgu": page("<p>" + txt + "</p>")}, 4, serp="/cgu")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
