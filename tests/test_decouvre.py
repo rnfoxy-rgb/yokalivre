@@ -730,3 +730,11 @@ class CorrectionsPasseAuto(unittest.TestCase):
         self.assertGreaterEqual(len(res["non_lus"]), 3)
         self.assertIn("délai total", res["non_lus"][-1]["raison"])
         self.assertIn("Sites non lus", d.rapport_markdown(res))
+
+    def test_negation_avec_adverbe_n_est_pas_une_confirmation(self):
+        self.assertTrue(d.NEGATION_LARGE.search(d.plat("Nous ne livrons actuellement pas dans les départements et territoires d'outre-mer français (Guadeloupe, Saint-Martin)")))
+        self.assertFalse(d.NEGATION_LARGE.search(d.plat("Nous livrons à Saint-Martin sous 10 jours")))
+        neg = self.dossier("Nous ne livrons actuellement pas dans les territoires d'outre-mer (Guadeloupe, Saint-Martin)", "https://w.fr/livraison")
+        res = self.lance({"w.fr": ("Warm", "ajouter au panier", neg)})
+        self.assertEqual(res["propositions"], [])
+        self.assertIn("exclut", res["controle"][0]["retrogrades"][0]["motif"])

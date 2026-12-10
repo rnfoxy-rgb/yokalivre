@@ -1224,6 +1224,12 @@ def avec_delai(fonction, secondes, *args):
     return boite.get("v", ("delai", None))
 
 
+# Négations que la lecture de base laisse passer quand un adverbe s'intercale (« Nous ne livrons actuellement pas dans les DOM-TOM »)
+NEGATION_LARGE = re.compile(
+    r"\bne\s+(?:\w+\s+){0,3}?(?:livr|exp[eé]di|desserv|propos|assur)\w*\s+(?:\w+\s+){0,3}?pas\b|pas de livraison|aucune livraison|"
+    r"\bnot\s+(?:\w+\s+){0,2}?(?:ship|deliver)|n.?est pas (?:possible|disponible|assur)|(?:hors|sauf|except\w*|exclu\w*)\b[^.]{0,40}(?:dom|outre|territoire)", re.I)
+
+
 def mention_territoire_valide(extrait, tid):
     """Vrai si la phrase NOMME le territoire comme tel : pas un nom de commune (« Montbonnot-Saint-Martin »,
     « Saint-Martin-de-Crau »), pas une adresse (code postal métropolitain, « Cedex »)."""
@@ -1381,6 +1387,9 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 d["statut"] = "a_verifier"
                 d["alertes"] = list(d.get("alertes") or []) + ["gardée à vérifier (décision de Romain)"]
             if d.get("statut") == "confirme":
+                if NEGATION_LARGE.search(plat(d.get("extrait") or "")):
+                    retrogrades.append((tid, "la phrase exclut la livraison (« ne livrons pas… »)"))
+                    continue
                 if not mention_territoire_valide(d.get("extrait") or "", tid):
                     retrogrades.append((tid, "la phrase ne nomme pas le territoire comme destination (nom de commune ou adresse)"))
                     continue                            # aucune preuve : le territoire n'est pas cité
@@ -1468,7 +1477,7 @@ def rapport_markdown(res, avant=None, apres=None):
                 out.append(f"- Retirée/rétrogradée : {NOMS[r['territoire']]['fr'][0]} — {r['motif']}")
             for t, d in sorted(c["apres"].items()):
                 if d["statut"] == "confirme":
-                    out.append(f"- Confirmation conservée {NOMS[t]['fr'][0]} : « {_cellule(d['extrait'])} » — {d['preuve']}")
+                    out.append(f"- Confirmation conservée {NOMS[t]['fr'][0]} : « {_cellule(d['extrait'])[:150]} » — {d['preuve']}")
     out += ["", "## Requêtes"] + [f"- {NOMS[b['territoire']]['fr'][0]} · {b['secteur']} : {b['resultats']} résultats, {b['nouveaux']} nouveaux sites" for b in res["bilan"]]
     if res.get("delais"):
         out += ["", f"Délais : {res['delais']['site']} s par site, {res['delais']['total']} s au total ; lectures terminées en {res['delais']['duree']} s."]
@@ -1515,14 +1524,18 @@ def main():
         res = passage_auto([5, 9], "", annuaire=(boutiques, livraisons), rejoue=adresses,
                            delai_site=int(os.environ.get("DELAI_SITE", DELAI_SITE)), delai_total=int(os.environ.get("DELAI_TOTAL", DELAI_TOTAL)))
         rapport = rapport_markdown(res)
+        if "\n## Contrôle avant / après" in rapport:      # le contrôle d'abord : c'est ce qu'on veut lire en premier
+            tete, _, reste = rapport.partition("\n## Contrôle avant / après")
+            ctrl, _, fin = reste.partition("\n\n## ")
+            rapport = "## Contrôle avant / après" + ctrl + "\n\n" + tete.lstrip() + ("\n\n## " + fin if fin else "")
         os.makedirs("sortie", exist_ok=True)
         with open("sortie/rapport-rejeu.md", "w", encoding="utf-8") as f:
             f.write(rapport)
         print(rapport)
         if os.environ.get("GITHUB_ACTIONS"):              # lisible sans télécharger d'artefact : annotations du job
-            for k in range(0, len(rapport), 9000):
-                morceau = rapport[k:k + 9000].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-                print(f"::notice title=rapport-rejeu-{k // 9000}::{morceau}")
+            for k in range(0, min(len(rapport), 9 * 3500), 3500):     # 10 annotations au plus par étape, ~4000 caractères chacune
+                morceau = rapport[k:k + 3500].replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                print(f"::notice title=rapport-rejeu-{k // 3500}::{morceau}")
         return
     if a[:1] == ["--passage-auto"]:       # passage planifié : « 5,9 » = territoires forcés ; vide = rotation. Lecture seule.
         essai = os.environ.get("ESSAI_NOTIF", "1") == "1"

@@ -98,6 +98,8 @@ jobs:
       # Rejeu : relit des adresses déjà trouvées (robot/rejeu-passage-1.json). Aucune clé SerpApi, aucune clé d'écriture, aucune notification.
       - name: Rejeu du passage (sans SerpApi)
         if: ${{ inputs.mode == 'decouverte_rejeu' }}
+        env:
+          DELAI_TOTAL: "1200"
         run: |
           cd robot
           python3 decouvre.py --rejeu-passage rejeu-passage-1.json
