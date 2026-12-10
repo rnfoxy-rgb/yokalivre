@@ -1312,7 +1312,7 @@ def lit_page_texte(url, SiteClasse=Site):
 
 def _resume(dest):
     return {tid: {"statut": d["statut"], "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:400],
-                  "lu_le": d.get("verifie_le") or date.today().isoformat(), "contexte_lu": d.get("contexte_lu"),
+                  "lu_le": d.get("verifie_le") or date.today().isoformat(), "contexte_lu": d.get("contexte_lu"), "contexte_avant": d.get("contexte_avant"),
                   "restrictions": list(d.get("restrictions") or []), "alertes": list(d.get("alertes") or [])}
             for tid, d in dest.items() if d.get("statut") in ("confirme", "a_verifier")}
 
@@ -1465,7 +1465,10 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                                 + (" (preuve écartée : " + retrogrades[0][1] + ")" if retrogrades else "")})
             continue
         for t_, d_ in dest.items():
-            d_["contexte_lu"] = len((rap.get("_pages") or {}).get(d_.get("preuve_url") or "", ""))
+            pg = plat((rap.get("_pages") or {}).get(d_.get("preuve_url") or "", ""))
+            k_ = pg.find(plat(d_.get("extrait") or "")[:80]) if d_.get("extrait") else -1
+            d_["contexte_lu"] = len(pg)
+            d_["contexte_avant"] = pg[max(0, k_ - 200):k_] if k_ >= 0 else "(phrase introuvable dans la page relue)"
         fiche = {"hote": h, "site": v["site"], "nom": nom_lu, "requetes": v["requetes"], "secteur": categorie,
                  "recherche": sorted(cherches), "ailleurs": ailleurs,
                  "secteur_source": (src if secteur else "doute : " + str(src)),
@@ -1511,7 +1514,7 @@ def rapport_markdown(res, avant=None, apres=None):
             d = f["destinations"].get(tid)
             if d and d["statut"] == "confirme":
                 n += 1
-                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')} (contexte relu : {d.get('contexte_lu')} car.)")
+                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')} (contexte relu : {d.get('contexte_lu')} car. ; avant la phrase : « {_cellule(d.get('contexte_avant') or '')} »)")
         if not n:
             out.append("Aucune confirmation.")
     if res.get("autres_territoires") or any(f.get("ailleurs") for f in res["propositions"] + res["a_verifier"]):
