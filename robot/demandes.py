@@ -254,15 +254,19 @@ def examine(p, lex, hotes_connus, noms_connus):
         raisons.append("le site contient une exclusion : « " + exclusions[0]["phrase"][:140] + " »")
 
     vus = set()
+    mention_vague = False
     for c in positifs:
         vus |= set(c["territoires"])
         if c["global"]:
-            vus |= DROM
+            mention_vague = True    # « DOM-TOM », « outre-mer » : jamais une confirmation à elle seule
     coches = territoires_coches(p.get("territoires"))
     confirmes = (coches & vus) if coches else vus
     declares = coches - vus
     if not confirmes:
-        raisons.append("aucun territoire confirmé par une page du site")
+        if mention_vague:
+            raisons.append("mention générale « DOM-TOM » / « outre-mer » sans territoire confirmé : à vérifier")
+        else:
+            raisons.append("aucun territoire confirmé par une page du site")
     if not source:
         raisons.append("aucune page source de livraison")
 

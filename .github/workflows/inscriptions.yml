@@ -17,7 +17,7 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie"]
+        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
         required: false
@@ -52,6 +52,8 @@ jobs:
             python3 tri.py
           elif [ "$MODE" = "extrait" ]; then
             python3 extrait.py
+          elif [ "$MODE" = "domtom" ]; then
+            python3 domtom_liste.py
           elif [ "$MODE" = "audit" ]; then
             python3 audit.py
           elif [ "$MODE" = "recherche" ]; then
