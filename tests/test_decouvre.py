@@ -801,3 +801,24 @@ class TerritoireParRequete(unittest.TestCase):
         page = ("La livraison gratuite est proposée uniquement pour certaines destinations.\nElle ne s’applique pas notamment aux destinations suivantes :\n"
                 "DOM-TOM (Réunion\n,\nGuadeloupe ,\nSaint-Martin\n,\nSaint-Pierre-et-Miquelon…)\nPays hors UE")
         self.assertTrue(d.exception_gratuite(page, "DOM-TOM (Réunion, Guadeloupe, Saint-Martin, Saint-Pierre-et-Miquelon…)"))
+
+    def test_contexte_lu_avec_la_phrase_et_exception_detectee(self):
+        class Faux:
+            def __init__(self, base): self.base = base
+            def get(self, url, json_attendu=False):
+                if url.endswith("/pages/livraisons"):
+                    return ("ok", "<html><body><p>La livraison gratuite est proposée pour certaines destinations.</p><p>Elle ne s’applique pas aux destinations suivantes :</p>"
+                                  "<p>DOM-TOM (Réunion, Guadeloupe, Martinique, Saint-Martin…)</p><p>Pays hors UE</p></body></html>")
+                if url.endswith("/"):
+                    return ("ok", "<html><title>R</title><body><a href='/pages/livraisons'>Livraisons</a></body></html>")
+                return ("http404", None)
+        rap = d.verifie_site("https://r.fr", None, 5, SiteClasse=Faux, deduire_local=False)
+        c = rap["destinations"][5]
+        self.assertEqual(c["statut"], "confirme")                       # la lecture de base la confirme (nom du territoire + liste)
+        self.assertIn("ne s", c["contexte_avant"])
+        self.assertTrue(d.exception_avant(c["contexte_avant"], c["extrait"]))
+        res = d.passage_auto([5, 9], "", annuaire=([{"id": 1, "nom": "X", "url": "https://x.fr", "categories": []}], []),
+                             verifie=lambda s, u, t: d.verifie_site(s, u, t, SiteClasse=Faux, deduire_local=False),
+                             catalogue=lambda u: [], contexte=lambda u: "", rejoue=[{"url": "https://r.fr/", "territoires": [5]}])
+        self.assertEqual(res["propositions"], [])
+        self.assertEqual([x["hote"] for x in res["a_verifier"]], ["r.fr"])

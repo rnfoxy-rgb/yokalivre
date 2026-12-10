@@ -603,6 +603,7 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site, deduire_local=T
             break
 
     brut = {tid: {"pos": [], "excl": [], "vague": [], "menu": [], "restr": []} for tid in NOMS}
+    texte_par_url = {}                       # texte de chaque page lue (pour garder le contexte de la phrase de preuve)
     sources = {tid: {} for tid in NOMS}      # genre -> première url
     g_excl, g_vague = [], []
     textes = []
@@ -653,6 +654,7 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site, deduire_local=T
             tag.decompose()
         txt = s.get_text("\n")
         textes.append(txt)
+        texte_par_url[u] = txt
         if os.environ.get('DECOUVRE_APERCU') and re.search(r'martinique', txt, re.I):
             k = re.search(r'martinique', txt, re.I).start()
             rap.setdefault('apercu', []).append(repr(txt[max(0, k - 400):k + 60]))
@@ -693,6 +695,10 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site, deduire_local=T
             dossier = {"statut": "aucune_preuve", "preuve_url": None, "extrait": None, "restrictions": []}
         dossier["restrictions"], dossier["alertes"] = separe_alertes(dossier.get("restrictions") or [])
         dossier["verifie_le"] = date.today().isoformat()
+        if dossier["statut"] == "confirme" and dossier.get("extrait"):          # contexte lu EN MÊME TEMPS que la phrase (pas une seconde lecture)
+            pg = plat(texte_par_url.get(dossier["preuve_url"], ""))
+            k = position_phrase(pg, plat(dossier["extrait"]))
+            dossier["contexte_avant"] = pg[max(0, k - 500):k] if k >= 0 else None
         rap["destinations"][tid] = dossier
     return rap
 
@@ -1304,6 +1310,11 @@ def position_phrase(page_plat, phrase_plat):
     return ip[k] if k >= 0 else -1
 
 
+def exception_avant(avant_plat, extrait):
+    """Même jugement que exception_gratuite, sur le contexte (500 caractères avant la phrase) lu avec la phrase elle-même."""
+    return bool(avant_plat) and not AFFIRME.search(plat(extrait or "")) and bool(GRATUITE.search(avant_plat) and EXCEPTION.search(avant_plat))
+
+
 def exception_gratuite(texte_page, extrait):
     """Vrai si la phrase n'est qu'un élément d'une exception à la gratuité (« La livraison gratuite ne s'applique pas à : DOM-TOM (…) »)
     et ne dit rien d'affirmatif sur la livraison elle-même."""
@@ -1401,7 +1412,7 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
             pages = {}
             for t_, d_ in rap["destinations"].items():
                 u_ = d_.get("preuve_url")
-                if d_.get("statut") == "confirme" and u_ and u_ not in pages:
+                if d_.get("statut") == "confirme" and u_ and u_ not in pages and d_.get("contexte_avant") is None:
                     try:
                         pages[u_] = contexte(u_)
                     except Exception:                   # noqa: BLE001
@@ -1442,7 +1453,8 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 if NEGATION_LARGE.search(plat(d.get("extrait") or "")):
                     retrogrades.append((tid, "la phrase exclut la livraison (« ne livrons pas… »)"))
                     continue
-                if exception_gratuite((rap.get("_pages") or {}).get(d.get("preuve_url") or "", ""), d.get("extrait") or ""):
+                if exception_avant(d.get("contexte_avant"), d.get("extrait") or "") if d.get("contexte_avant") is not None \
+                        else exception_gratuite((rap.get("_pages") or {}).get(d.get("preuve_url") or "", ""), d.get("extrait") or ""):
                     d["statut"] = "a_verifier"
                     d["alertes"] = list(d.get("alertes") or []) + ["simple exception à la gratuité de la livraison : livraison non confirmée"]
                     retrogrades.append((tid, "la phrase n'est qu'une exception à la gratuité ; le contexte ne confirme pas la livraison"))
@@ -1477,10 +1489,9 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                                 + (" (preuve écartée : " + retrogrades[0][1] + ")" if retrogrades else "")})
             continue
         for t_, d_ in dest.items():
-            pg = plat((rap.get("_pages") or {}).get(d_.get("preuve_url") or "", ""))
-            k_ = position_phrase(pg, plat(d_.get("extrait") or "")) if d_.get("extrait") else -1
-            d_["contexte_lu"] = len(pg)
-            d_["contexte_avant"] = pg[max(0, k_ - 200):k_] if k_ >= 0 else "(phrase introuvable dans la page relue)"
+            ca = d_.get("contexte_avant")
+            d_["contexte_lu"] = len(ca) if ca else 0
+            d_["contexte_avant"] = ca[-200:] if ca else "(contexte non disponible)"
         fiche = {"hote": h, "site": v["site"], "nom": nom_lu, "requetes": v["requetes"], "secteur": categorie,
                  "recherche": sorted(cherches), "ailleurs": ailleurs,
                  "secteur_source": (src if secteur else "doute : " + str(src)),
@@ -1526,7 +1537,7 @@ def rapport_markdown(res, avant=None, apres=None):
             d = f["destinations"].get(tid)
             if d and d["statut"] == "confirme":
                 n += 1
-                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')} (contexte relu : {d.get('contexte_lu')} car. ; avant la phrase : « {_cellule(d.get('contexte_avant') or '')} »)")
+                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')} (contexte lu avec la phrase : {d.get('contexte_lu')} car. ; juste avant : « {_cellule(d.get('contexte_avant') or '')} »)")
         if not n:
             out.append("Aucune confirmation.")
     if res.get("autres_territoires") or any(f.get("ailleurs") for f in res["propositions"] + res["a_verifier"]):
