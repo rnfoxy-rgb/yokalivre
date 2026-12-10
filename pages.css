@@ -1,0 +1,20 @@
+/* Pages par territoire, par univers et « À propos » (générées côté serveur). */
+.entete-page{min-height:0;padding-bottom:18px}
+.page-texte{margin:-12px auto 40px;padding:26px clamp(16px,4vw,40px) 30px}
+.page-texte h1{margin:6px 0 10px;font-size:clamp(22px,3vw,30px);letter-spacing:-.5px}
+.page-texte h2{margin:28px 0 10px;font-size:1.15rem}
+.page-texte .chapeau{max-width:70ch;line-height:1.55;color:var(--texte)}
+.fil{font-size:.82rem;color:var(--texte-doux)}
+.fil a{font-weight:600}
+.univers-liste,.autres ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 10px}
+.univers-liste li,.autres li{background:var(--fiche);border:1px solid var(--bordure);border-radius:999px;padding:6px 14px}
+.liste-p{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.fiche-p{background:var(--fiche);border:1px solid var(--bordure);border-radius:14px;padding:14px 16px}
+.fiche-p h3{margin:0 0 6px;font-size:1.05rem}
+.fiche-p p{margin:6px 0}
+.fiche-p .note,.univers-liste .note{color:var(--texte-doux);font-size:.8rem;font-weight:400}
+.fiche-p .conditions,.fiche-p .univers-fiche{color:var(--texte-doux);font-size:.88rem}
+.page-texte a.primaire{display:inline-block;text-decoration:none;background:var(--bouton);color:var(--bouton-texte);padding:9px 16px;border-radius:10px}
+.page-texte a.primaire:hover{background:var(--bouton-survol)}
+.page-texte ul.points{padding-left:20px;line-height:1.6;max-width:70ch}
+.pied-territoires{margin-bottom:10px;line-height:1.9}
