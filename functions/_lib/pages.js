@@ -148,7 +148,7 @@ export function pageTerritoire(data, terrSlug) {
   const ou = lieu(terr.nom);
   const intro = n
     ? `<p class="chapeau">${n} boutique${n > 1 ? 's' : ''} en ligne ${n > 1 ? 'livrent' : 'livre'} ${esc(ou)}, d'après les conditions relevées sur leurs propres sites. Chaque fiche renvoie à la page officielle qui l'atteste, avec la date de lecture. Le classement ne dépend d'aucune rémunération.</p>
-  <p><a class="primaire" href="/">Chercher un article ${esc(ou)}</a></p>`
+  <p><a class="primaire" href="/?d=${esc(terr.slug)}">Chercher un article ${esc(ou)}</a></p>`
     : `<p class="chapeau">Aucune boutique n'est encore confirmée ${esc(ou)}. Le site s'enrichit chaque jour : <a href="/">cherchez un article</a> ou proposez une boutique que vous connaissez.</p>`;
   const blocUnivers = unis.length ? `<h2>Choisir un univers ${esc(ou)}</h2><ul class="univers-liste">${unis
     .map(u => `<li><a href="/${esc(terr.slug)}/${esc(u.slug)}">${esc(u.nom)}</a> <span class="note">(${u.boutiques.length})</span></li>`).join('')}</ul>` : '';
@@ -172,7 +172,7 @@ export function pageUnivers(data, terrSlug, univSlug) {
   if (!u) return null;
   const ou = lieu(terr.nom), n = u.boutiques.length;
   const intro = `<p class="chapeau">${n} boutique${n > 1 ? 's' : ''} du rayon « ${esc(u.nom)} » ${n > 1 ? 'livrent' : 'livre'} ${esc(ou)}, d'après les conditions relevées sur leurs propres sites.</p>
-  <p><a class="primaire" href="/">Chercher dans ce rayon</a></p>`;
+  <p><a class="primaire" href="/?d=${esc(terr.slug)}&amp;u=${esc(u.slug)}">Chercher dans ce rayon</a></p>`;
   const corps = `<div class="liste-p">${u.boutiques.map(fiche).join('\n')}</div>
   <p><a href="/${esc(terr.slug)}">← Toutes les boutiques qui livrent ${esc(ou)}</a></p>
   ${liensTerritoires(data, terr.slug)}`;

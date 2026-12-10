@@ -843,7 +843,19 @@ const CODES = { MQ: 'martinique', GP: 'guadeloupe', GF: 'guyane', RE: 'reunion',
 function memoriserDest() {
   try { zone.value === '' ? localStorage.removeItem('yoka_dest') : localStorage.setItem('yoka_dest', zone.value); } catch (e) {}
 }
+const SLUGS_TERR = { 'Martinique': 'martinique', 'Guadeloupe': 'guadeloupe', 'Guyane': 'guyane', 'La Réunion': 'reunion',
+  'Mayotte': 'mayotte', 'Saint-Martin': 'saint-martin', 'Saint-Barthélemy': 'saint-barthelemy',
+  'Saint-Pierre-et-Miquelon': 'saint-pierre-et-miquelon', 'Polynésie française': 'polynesie-francaise',
+  'Nouvelle-Calédonie': 'nouvelle-caledonie', 'Wallis-et-Futuna': 'wallis-et-futuna' };
+const slugTxt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/* Venu d'une page /martinique ou /martinique/auto : l'adresse porte ?d=martinique&u=auto,
+   la destination (et le rayon) sont alors déjà choisis à l'arrivée. */
+const ARRIVEE = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
 async function choisirDestination() {
+  const voulue = ARRIVEE.get('d');
+  const tv = voulue && TERRITOIRES.find(x => (SLUGS_TERR[x.nom] || slugTxt(x.nom)) === voulue);
+  if (tv) { zone.value = String(tv.id); memoriserDest(); return; }
   let id = null;
   try { id = localStorage.getItem('yoka_dest'); } catch (e) {}
   if (id === null || !TERRITOIRES.some(t => String(t.id) === id)) {
@@ -919,6 +931,9 @@ async function demarrer() {
     monterOrbite();
     const cats = [...new Set(BOUTIQUES.flatMap(b => b.categories || []))].sort((a, b) => a.localeCompare(b));
     for (const c of cats) categorie.add(new Option(c + ' (' + BOUTIQUES.filter(b => (b.categories || []).includes(c)).length + ')', c));
+    const rayon = ARRIVEE.get('u');
+    const cv = rayon && cats.find(c => slugTxt(c) === rayon);
+    if (cv) categorie.value = cv;
 
     const ex = document.getElementById('exemples');
     // Exemples cliquables pris dans plusieurs univers (chacun donne des résultats vérifiés).
