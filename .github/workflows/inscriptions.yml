@@ -60,7 +60,7 @@ jobs:
             echo "Découverte : traitée à l'étape suivante."
           elif [ "$MODE" = "verifie" ]; then
             IFS='|' read -r U S T <<< "$ESSAI"
-            python3 decouvre.py --verifie "$U" "$S" "$T"
+            DECOUVRE_APERCU=1 python3 decouvre.py --verifie "$U" "$S" "$T"
           elif [ -n "$ESSAI" ]; then
             IFS='|' read -r U S M T <<< "$ESSAI"
             python3 demandes.py --essai "$U" "$S" "$M" "$T"
