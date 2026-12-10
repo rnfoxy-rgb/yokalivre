@@ -793,7 +793,7 @@ def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_rech
         try:
             rap = verifie(u_site, u_serp, tid)
         except Exception as e:
-            lignes.append({"hote": h, "nom": "", "annuaire": "?", "statut": "erreur de lecture", "preuve": "",
+            lignes.append({"hote": h, "nom": "", "annuaire": "?", "statut": "erreur de lecture", "preuve": "", "extrait": "", "origine": "",
                            "restrictions": type(e).__name__, "requete": q})
             continue
         if not pertinent(categorie, titre, extrait, h, rap.get("nom"), rap.get("texte_accueil")):
@@ -809,7 +809,7 @@ def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_rech
         origine = (f"livre depuis {NOMS[tid]['fr'][0]} (boutique installée sur place)" if rap.get("local")
                    else "expédie depuis l'extérieur / non précisé")
         lignes.append({"hote": h, "nom": rap.get("nom") or "", "annuaire": annu, "statut": d["statut"], "origine": origine,
-                       "preuve": propre(d.get("preuve_url")), "restrictions": " ; ".join(d.get("restrictions") or []),
+                       "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:200], "restrictions": " ; ".join(d.get("restrictions") or []),
                        "requete": q})
     for b in bilan:
         b["sites"] = [l["hote"] for l in lignes if l["requete"] == b["q"]]
@@ -833,11 +833,11 @@ def tableau(lignes, notes, tid, categorie, ecartes=(), bilan=(), tem=None):
                 f"- {rap['site']} : {d['statut']} ; preuve : {propre(d.get('preuve_url'))} ; extrait : {_cellule(d.get('extrait'))[:220]} ; "
                 f"restrictions : {_cellule(' ; '.join(d.get('restrictions') or [])) or 'aucune'}", ""]
     out.append("## Boutiques pertinentes")
-    out.append("| Site | Nom lu | Dans l'annuaire ? | Origine | Livraison | Lien de preuve | Restrictions |")
-    out.append("|---|---|---|---|---|---|---|")
+    out.append("| Site | Nom lu | Dans l'annuaire ? | Origine | Livraison | Lien de preuve | Phrase lue | Restrictions |")
+    out.append("|---|---|---|---|---|---|---|---|")
     ordre = {"confirme": 0, "a_verifier": 1, "exclu": 2, "aucune_preuve": 3}
     for l in sorted(lignes, key=lambda x: (ordre.get(x["statut"], 4), "absente" not in x["annuaire"])):
-        out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "origine", "statut", "preuve", "restrictions")) + " |")
+        out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "origine", "statut", "preuve", "extrait", "restrictions")) + " |")
     out += ["", f"## Écartés (ne vendent pas d'outillage) : {len(ecartes)}"]
     out += [f"- {e['hote']} — {_cellule(e['nom'])[:70]}" for e in ecartes]
     out += ["", "## Requêtes : sites pertinents trouvés / confirmés"]
