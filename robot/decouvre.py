@@ -234,7 +234,7 @@ LIVRE = re.compile(
     r"\blivr|\bexpedi|\benvoi|\bship|\bdeliver|\bversand|\bliefer|\benvio|\bspedi|\bverzend|\bentrega|送料|配送|"
     r"\bcolis\b|\bpostage", re.I)
 # Montant ou transporteur : une phrase de tarif postal compte aussi (« EMS 3 200 JPY »).
-TARIF_POSTAL = re.compile(r"\bems\b|\bport\b|frais de port|\d\s?(?:€|eur|usd|jpy|gbp|cad|aud|chf|xpf|\$|£|¥|円)", re.I)
+TARIF_POSTAL = re.compile(r"\bems\b|frais de port|\bport (?:offert|gratuit)|\d\s?(?:€|eur|usd|jpy|gbp|cad|aud|chf|xpf|\$|£|¥|円)", re.I)
 ZONES_LOCALES = re.compile(r"grande.?terre|petite.?terre|toute l.?ile|sur l.?ile|chantier|mamoudzou|a domicile|sur place", re.I)
 TLD_TERRITOIRE = {0: "mq", 1: "gp", 2: "gf", 3: "re", 4: "yt", 7: "pm", 8: "pf", 9: "nc", 10: "wf"}
 MONDIAL = re.compile(
@@ -379,10 +379,14 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
                 res[tid]["restr"].append("phrase mixte (tarif + « non disponible ») : " + brut[:160])
             elif "?" in brut:                          # question de FAQ : pas une promesse de la boutique
                 res[tid]["vague"].append(brut[:260])
-            elif LIVRE.search(pn) or TARIF_POSTAL.search(p):
-                res[tid]["pos"].append(brut[:260])
-                if local == tid:
-                    res[tid]["restr"] += restrictions_locales(p)
+            elif livraison_pres_du_territoire(pn, tid):
+                if GENERIQUE.search(pn) and local != tid:     # « livre principalement…, notamment… » : formule générale
+                    res[tid]["vague"].append(brut[:260])
+                    res[tid]["restr"].append("formulation générale (« principalement », « notamment ») : à vérifier sur la boutique")
+                else:
+                    res[tid]["pos"].append(brut[:260])
+                    if local == tid:
+                        res[tid]["restr"] += restrictions_locales(p)
             elif CONTEXTE.search(p):                   # « délai », « frais », « prix » seuls : pas assez
                 res[tid]["vague"].append(brut[:260])
             else:
@@ -408,12 +412,25 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
     return res, global_excl, global_vague
 
 
+DISTANCE_LIVRAISON = 150
+GENERIQUE = re.compile(r"principalement|g[eé]n[eé]ralement|habituellement|le plus souvent|en r[eè]gle g[eé]n[eé]rale|notamment|mainly|usually|generally", re.I)
+
+
+def livraison_pres_du_territoire(p, tid):
+    """La phrase (texte « plat ») nomme le territoire à moins de 150 caractères d'un mot de livraison."""
+    for m in MOTIFS[tid].finditer(p):
+        zone = p[max(0, m.start() - DISTANCE_LIVRAISON):m.end() + DISTANCE_LIVRAISON]
+        if LIVRE.search(QUALIF_PRIX.sub(" ", zone)) or TARIF_POSTAL.search(zone):
+            return True
+    return False
+
+
 def restrictions_locales(p):
     """Réserves lisibles dans la phrase de livraison d'une boutique installée sur place (texte déjà « plat »)."""
     r = []
     if re.search(r"grande.?terre", p) and not re.search(r"petite.?terre", p):
         r.append("livraison limitée à la Grande-Terre")
-    if "chantier" in p:
+    if re.search(r"livr\w*\W+(?:\w+\W+){0,3}chantier", p):
         r.append("livraison sur chantier")
     if "devis" in p:
         r.append("sur devis")

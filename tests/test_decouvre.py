@@ -356,6 +356,30 @@ class CorrectionsEssai2(unittest.TestCase):
         self.assertFalse(d.pertinent("Outillage", "EQUIPELEC MAYOTTE à Mamoudzou", "", "infogreffe.fr", "", ""))
 
 
+class CorrectionsEssai2Suite(unittest.TestCase):
+    def test_cdl_le_port_nom_de_ville_pas_un_port(self):
+        r = verifie({"/": page(""), "/blog": page("<p>Enfin, la présence de CDL Réunion avec 4 agences sur l’île (Le Port, Saint-Denis, Bras-Panon) "
+                    "et une agence à Mayotte garantit une disponibilité, une réactivité et un conseil de proximité.</p>")}, 4, serp="/blog")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_formule_generale_hilti_pas_confirmee(self):
+        r = verifie({"/": page(""), "/faq": page("<p>Hilti livre principalement en France métropolitaine ainsi que dans les territoires "
+                    "et départements d'outre-mer, notamment la Guadeloupe, la Martinique, la Réunion, la Guyane française et Mayotte.</p>")}, 4, serp="/faq")
+        self.assertEqual(r["destinations"][4]["statut"], "a_verifier")
+
+    def test_phrase_longue_livraison_loin_du_territoire(self):
+        longue = ("Le programme de fidélité Mr.Bricolage Mayotte est un programme développé par la société Comabric SAS exploitant les droits "
+                  + "de la marque et il est réservé aux membres titulaires de la carte, sans condition particulière, ni durée minimale, ni frais, "
+                  + "ni engagement quelconque de leur part, pour toute la durée de leur adhésion au programme et pour tous les magasins participants, "
+                  + "et la livraison des cadeaux se fait à l'adresse indiquée.")
+        r = verifie({"/": page(""), "/cgu": page("<p>" + longue + "</p>")}, 4, serp="/cgu")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_chantier_seulement_si_lie_a_la_livraison(self):
+        r = verifie({"/": page_titre("Quincaillerie à Mayotte", "<p>Matériaux de chantier et outillage.</p><p>Livraison sur toute la Grande-Terre</p>")}, 4)
+        self.assertEqual(r["destinations"][4]["restrictions"], ["livraison limitée à la Grande-Terre"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
