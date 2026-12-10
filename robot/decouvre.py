@@ -419,6 +419,28 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
             if not menu_probable(brut):
                 res[tid]["restr"] += conditions_livraison(brut, p)
 
+    # Zone de livraison qui nomme le territoire, ou ligne de barème avec un tarif pour ce territoire,
+    # sur une page de livraison / CGV dont le texte annonce une livraison (la ligne peut suivre l'annonce).
+    if PAGE_LIVRAISON.search(url or "") and LIVRE.search(QUALIF_PRIX.sub(" ", plat(texte))):
+        liste = phrases(texte)
+        for i, ph in enumerate(liste):
+            brut = re.sub(r"\s+", " ", ph)
+            p = plat(ph)
+            if len(brut) > 400 or "?" in brut or menu_probable(brut) or NEG_FORT.search(p) or any(re.search(x, p) for x in EXCLUSIONS):
+                continue
+            avant = " ".join(plat(x) for x in liste[max(0, i - 2):i + 1])
+            for tid, m in MOTIFS.items():
+                mm = m.search(p)
+                if not mm or res[tid]["pos"] or res[tid]["excl"]:
+                    continue
+                if NEG_FAIBLE.search(QUALIF_PRIX.sub(" ", p)):
+                    continue
+                zone = LIVRE.search(QUALIF_PRIX.sub(" ", avant)) and (":" in brut or re.search(r"\b(?:dom|om1|om2|outre.?mer|dom.?tom)\b", p))
+                prix = re.search(r"\d+(?:[.,]\d+)?\s?(?:€|eur\b|euros?)", p[max(0, mm.start() - 80):mm.end() + 80])
+                if zone or prix:
+                    res[tid]["pos"].append(brut[:260])
+                    res[tid]["restr"] += conditions_livraison(brut, p)
+
     # Boutique installée sur place : « Livraison sur toute la Grande-Terre » ne nomme pas toujours l'île.
     if local is not None:
         for ph in phrases(texte):
@@ -439,6 +461,7 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
     return res, global_excl, global_vague
 
 
+PAGE_LIVRAISON = re.compile(r"livraison|shipping|expedition|exp[eé]dition|delivery|frais.?de.?port|\bcgv\b|conditions.?g[eé]n[eé]rales.?de.?vente|terms|tarif", re.I)
 DEBUT_LIVRAISON = re.compile(r"^\W*(?:les |la |nos |toutes? les )?(?:livraisons?|exp[eé]ditions?|nous livrons|we (?:ship|deliver)|delivery|shipping)\b", re.I)
 DISTANCE_LIVRAISON = 220
 GENERIQUE = re.compile(r"principalement|g[eé]n[eé]ralement|habituellement|le plus souvent|en r[eè]gle g[eé]n[eé]rale|notamment|mainly|usually|generally", re.I)
@@ -993,6 +1016,12 @@ def requetes_secteurs_peu_couverts(tid, trouves, restantes):
     return [{"q": f'{terme} "{nom}" "frais de livraison"', "secteur": n, "couverts": compte[n]} for n, _, terme in ordre[:restantes]], compte
 
 
+DECISIONS = {   # (hôte, territoire) -> décision de Romain (10/12/2026) ; prime sur la lecture automatique
+    ("berdoues.com", 0): "ecarte", ("equivalenza.fr", 0): "ecarte",
+    ("domiacaraibe.fr", 0): "a_verifier", ("nabillabeauty.com", 0): "a_verifier",
+}
+
+
 def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
                    max_requetes=12, nb_generales=4, max_candidats=40, rejoue=None):
     """Un lot « tous les secteurs » en lecture seule : générales d'abord, puis requêtes adaptées. Rend (lignes, ecartes, notes, bilan)."""
@@ -1057,7 +1086,14 @@ def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche,
         if ANNUAIRE.search(" ".join(t or "" for t in (titre, rap.get("nom")))) or NON_BOUTIQUE.search(" ".join(t or "" for t in (titre, rap.get("nom"), h))):
             ecartes.append({"hote": h, "nom": rap.get("nom") or titre or "", "requete": q})
             continue
-        d = rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "restrictions": [], "alertes": []}
+        d = dict(rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "restrictions": [], "alertes": []})
+        decision = DECISIONS.get((h, tid))
+        if decision == "ecarte":
+            ecartes.append({"hote": h, "nom": (rap.get("nom") or titre or "") + " — écartée pour ce territoire (décision de Romain)", "requete": q})
+            continue
+        if decision == "a_verifier" and d.get("statut") == "confirme":
+            d["statut"] = "a_verifier"
+            d["alertes"] = list(d.get("alertes") or []) + ["gardée à vérifier (décision de Romain)"]
         lignes.append({"hote": h, "nom": rap.get("nom") or "", "secteur": secteur_de(titre, extrait, rap.get("nom"), (rap.get("texte_accueil") or "")[:1500]),
                        "annuaire": "NON — absente", "statut": d["statut"], "origine": rap.get("expedition_depuis") or "",
                        "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:200],

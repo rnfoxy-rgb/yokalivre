@@ -879,13 +879,20 @@ async function appliqueCorrectionsApercu(livr, bout) {
   try {
     await new Promise((ok, ko) => {
       const sc = document.createElement('script');
-      sc.src = 'apercu-corrections.js?v=2'; sc.onload = ok; sc.onerror = ko;
+      sc.src = 'apercu-corrections.js?v=3'; sc.onload = ok; sc.onerror = ko;
       document.head.append(sc);
     });
   } catch (e) { return; }
   for (const c of (window.APERCU_CORRECTIONS || [])) {
     const l = livr.find(x => x.boutique_id === c.boutique_id && x.territoire_id === c.territoire_id);
     if (l) Object.assign(l, c); else livr.push({ ...c });
+  }
+  // Nouvelles fiches proposées (ids provisoires) : aperçu seulement, rien n'est écrit en base.
+  for (const n of (window.APERCU_NOUVELLES_BOUTIQUES || [])) {
+    if ((bout || []).some(x => x.id === n.id)) continue;
+    const { livraisons, ...fiche } = n;
+    bout.push({ ...fiche, lien_etat: 'ok', lien_echecs: 0, source_echecs: 0, lien_controle: '2026-12-10' });
+    for (const l of (livraisons || [])) livr.push({ boutique_id: n.id, ...l });
   }
   // Corrections de fiches (adresse, preuve, état du lien) : aperçu seulement, rien n'est écrit en base.
   for (const c of (window.APERCU_BOUTIQUES || [])) {

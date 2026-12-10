@@ -519,3 +519,29 @@ class OrigineStricte(unittest.TestCase):
         self.assertEqual(d.lieu_expedition(["Nous expédions depuis notre entrepôt de Lyon."]), "Lyon")
         self.assertEqual(d.lieu_expedition(["Expédié depuis la France sous 48 h."]), "France")
         self.assertEqual(d.lieu_expedition(["Notre entrepôt situé à Fort-de-France prépare vos commandes."]), "Fort-de-France")
+
+
+class ZoneEtBareme(unittest.TestCase):
+    def test_zone_nommee_apres_annonce_de_livraison(self):
+        txt = ("<p>Nous expédions également OUTRE-MER / DOM-TOM</p><p>Le coût de livraison est calculé en fonction du poids du colis.</p>"
+               "<p>DOM et CT (OM1) : Guadeloupe, Martinique, Guyane, Réunion, Mayotte.</p>")
+        r = verifie({"/": page(""), "/Traitement-et-Livraison-pg-2.html": page(txt)}, 0, serp="/Traitement-et-Livraison-pg-2.html")
+        self.assertEqual(r["destinations"][0]["statut"], "confirme")
+
+    def test_ligne_de_bareme_avec_tarif(self):
+        txt = "<p>Frais de livraison par destination</p><p>Martinique : 12 €</p><p>Guyane : 15 €</p>"
+        r = verifie({"/": page(""), "/frais-de-livraison": page(txt)}, 0, serp="/frais-de-livraison")
+        self.assertEqual(r["destinations"][0]["statut"], "confirme")
+
+    def test_pages_qui_se_contredisent_restent_a_verifier(self):
+        r = verifie({"/": page(""), "/livraison": page("<p>Nous livrons en Martinique.</p>"),
+                     "/cgv": page("<p>Nous ne livrons pas en Martinique.</p>")}, 0, serp="/livraison")
+        self.assertEqual(r["destinations"][0]["statut"], "a_verifier")
+
+    def test_liste_hors_page_de_livraison_ne_prouve_rien(self):
+        r = verifie({"/": page(""), "/boutique": page("<p>Nous aimons Guadeloupe, Martinique, Guyane.</p>")}, 0, serp="/boutique")
+        self.assertNotEqual(r["destinations"][0]["statut"], "confirme")
+
+    def test_decisions_de_romain(self):
+        self.assertEqual(d.DECISIONS[("berdoues.com", 0)], "ecarte")
+        self.assertEqual(d.DECISIONS[("nabillabeauty.com", 0)], "a_verifier")
