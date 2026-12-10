@@ -23,3 +23,9 @@ window.APERCU_CORRECTIONS = [
     note: 'Pare-chocs et kits carrosserie : desserte plus restreinte (Martinique, Guadeloupe, Guyane et La Réunion seulement).',
     preuve_url: 'https://yakaequiper.zendesk.com/hc/fr/articles/115002549731--Livraison-vers-les-DOM-TOM' }
 ];
+
+// Fiche n° 28 (SEM Boutique) : adresse et preuve passées en .com, contrôle HTTPS refait le 10/12/2026 (page tarifs : https, 200, certificat valide).
+window.APERCU_BOUTIQUES = [
+  { id: 28, url: 'https://www.semboutique.com', source: 'https://www.semboutique.com/tarifs-de-livraison',
+    avertissement: null, lien_etat: 'ok', lien_echecs: 0, source_echecs: 0, lien_controle: '2026-12-10' }
+];

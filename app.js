@@ -874,18 +874,23 @@ document.addEventListener('click', e => { if (e.target && e.target.id === 'propo
 
 // APERÇU SEULEMENT : sur une adresse *.pages.dev, un fichier de corrections proposées est superposé
 // aux données (rien n'est écrit en base). Sur yokalivre.fr, cette fonction ne fait rien.
-async function appliqueCorrectionsApercu(livr) {
+async function appliqueCorrectionsApercu(livr, bout) {
   if (!/\.pages\.dev$/.test(location.hostname)) return;
   try {
     await new Promise((ok, ko) => {
       const sc = document.createElement('script');
-      sc.src = 'apercu-corrections.js?v=1'; sc.onload = ok; sc.onerror = ko;
+      sc.src = 'apercu-corrections.js?v=2'; sc.onload = ok; sc.onerror = ko;
       document.head.append(sc);
     });
   } catch (e) { return; }
   for (const c of (window.APERCU_CORRECTIONS || [])) {
     const l = livr.find(x => x.boutique_id === c.boutique_id && x.territoire_id === c.territoire_id);
     if (l) Object.assign(l, c); else livr.push({ ...c });
+  }
+  // Corrections de fiches (adresse, preuve, état du lien) : aperçu seulement, rien n'est écrit en base.
+  for (const c of (window.APERCU_BOUTIQUES || [])) {
+    const b = (bout || []).find(x => x.id === c.id);
+    if (b) Object.assign(b, c);
   }
 }
 
@@ -897,7 +902,7 @@ async function demarrer() {
       lire('/livraisons?select=boutique_id,territoire_id,statut,libelle,note,preuve_url')
         .catch(() => lire('/livraisons?select=boutique_id,territoire_id,statut'))   // colonnes pas encore créées : comportement d'avant
     ]);
-    await appliqueCorrectionsApercu(livr);
+    await appliqueCorrectionsApercu(livr, bout);
     TERRITOIRES = terr;
     const parBoutique = new Map();
     for (const l of livr) {
