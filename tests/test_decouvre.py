@@ -822,3 +822,68 @@ class TerritoireParRequete(unittest.TestCase):
                              catalogue=lambda u: [], contexte=lambda u: "", rejoue=[{"url": "https://r.fr/", "territoires": [5]}])
         self.assertEqual(res["propositions"], [])
         self.assertEqual([x["hote"] for x in res["a_verifier"]], ["r.fr"])
+
+
+class ProgrammeHebdo(unittest.TestCase):
+    def cov(self):
+        tot = {0: 79, 1: 72, 2: 60, 3: 62, 4: 56, 5: 24, 6: 24, 7: 27, 8: 28, 9: 28, 10: 24}
+        return {t: {"total": n, "par": {}} for t, n in tot.items()}
+
+    def res(self, tids, hotes_par_tid):
+        return {"territoires": tids, "requetes_lancees": 6, "bilan": [{"territoire": t, "secteur": "Moto", "q": "x", "resultats": 9, "nouveaux": 1} for t in tids],
+                "propositions": [{"hote": h, "recherche": [t], "destinations": {t: {"statut": "confirme"}}} for t, hs in hotes_par_tid.items() for h in hs],
+                "a_verifier": [1, 2], "non_lus": [], "delais": {"duree": 100}}
+
+    def test_rotation_quatre_passages_zones_les_moins_fournies_d_abord_sans_reprise(self):
+        etat, vus, secteurs = d.etat_vide(), [], []
+        for k in range(4):
+            t = d.choisir_territoires(self.cov(), d.etat_passes_par_territoire(etat))
+            vus.append(t)
+            hist = d.etat_historique(etat)
+            for tid in t:
+                secteurs.append((tid, tuple(c for c, _ in d.secteurs_peu_fournis(self.cov()[tid], set(), 3, hist.get(tid)))))
+            d.etat_ajoute(etat, self.res(t, {}), None, None, __import__("datetime").date(2026, 12, 17) + __import__("datetime").timedelta(days=7 * k))
+        self.assertEqual(vus[0], [6, 10])        # les moins fournis (24), pas Saint-Martin déjà essayé
+        self.assertEqual(vus[1], [7, 8])
+        self.assertEqual(len({t for v in vus for t in v}), 8)       # 8 territoires différents en 4 passages : rien n'est repris
+        self.assertNotIn(5, [t for v in vus for t in v])            # Saint-Martin / Nouvelle-Calédonie : déjà essayés le 10/12
+
+    def test_secteurs_deja_cherches_ne_sont_pas_repris(self):
+        cov = {"total": 24, "par": {}}
+        premiers = [c for c, _ in d.secteurs_peu_fournis(cov, set(), 3, {})]
+        suivants = [c for c, _ in d.secteurs_peu_fournis(cov, set(), 3, {c: 1 for c in premiers})]
+        self.assertFalse(set(premiers) & set(suivants))
+
+    def test_plafonds_et_double_lancement(self):
+        import datetime as dt
+        etat = d.etat_vide()
+        self.assertTrue(d.programme_autorise(etat, dt.date(2026, 12, 17))[0])
+        for k in range(4):
+            d.etat_ajoute(etat, self.res([6, 10], {}), None, None, dt.date(2026, 12, 17) + dt.timedelta(days=7 * k))
+        ok, raison = d.programme_autorise(etat, dt.date(2027, 1, 14))
+        self.assertFalse(ok)
+        self.assertIn("terminé", raison)
+        etat = d.etat_vide()
+        d.etat_ajoute(etat, self.res([6, 10], {}), None, None, dt.date(2026, 12, 17))
+        self.assertFalse(d.programme_autorise(etat, dt.date(2026, 12, 18))[0])        # double lancement le lendemain
+        self.assertTrue(d.programme_autorise(etat, dt.date(2026, 12, 24))[0])
+        etat["total_requetes"] = 20
+        self.assertFalse(d.programme_autorise(etat, dt.date(2026, 12, 24))[0])        # 20 + 6 > 24
+
+    def test_bilan_par_territoire_et_credits(self):
+        import datetime as dt
+        etat = d.etat_vide()
+        d.etat_ajoute(etat, self.res([6, 10], {6: ["a.fr", "b.fr"], 10: []}), {"restantes": 211}, {"restantes": 205}, dt.date(2026, 12, 17))
+        d.etat_ajoute(etat, self.res([7, 8], {7: ["a.fr"], 8: ["a.fr"]}), {"restantes": 205}, {"restantes": 199}, dt.date(2026, 12, 24))
+        b = d.bilan_programme(etat)
+        self.assertEqual(b["credits"], 12)
+        self.assertEqual(b["requetes"], 12)
+        self.assertEqual({t: len(h) for t, h in b["par_territoire"].items()}, {6: 2, 7: 1, 8: 1})
+        self.assertEqual(b["total_boutiques"], 2)                      # a.fr compté une fois au total, par territoire dans le détail
+        md = d.bilan_markdown(etat)
+        self.assertIn("Saint-Barthélemy : **2**", md)
+        self.assertIn("Wallis-et-Futuna : **0**", md)
+
+    def test_notification_seulement_avec_propositions_avec_preuve(self):
+        self.assertFalse(d.doit_notifier({"propositions": [], "a_verifier": [1, 2, 3]}))
+        self.assertTrue(d.doit_notifier({"propositions": [1], "a_verifier": []}))

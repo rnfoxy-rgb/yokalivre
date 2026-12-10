@@ -1170,11 +1170,12 @@ def choisir_territoires(cov, derniers=None, nb=2):
     return [t for t in sorted(NOMS, key=lambda t: (derniers.get(t, ""), cov[t]["total"], t))][:nb]
 
 
-def secteurs_peu_fournis(cov_territoire, categories, nb=REQUETES_PAR_TERRITOIRE):
-    """Les nb catégories les moins fournies pour ce territoire. Les catégories de l'annuaire (y compris les nouvelles)
-    et celles du robot sont toutes candidates."""
+def secteurs_peu_fournis(cov_territoire, categories, nb=REQUETES_PAR_TERRITOIRE, deja=None):
+    """Les nb catégories les moins fournies pour ce territoire, en laissant de côté celles déjà cherchées (`deja` : {catégorie: nombre de fois}).
+    Les catégories de l'annuaire (y compris les nouvelles) et celles du robot sont toutes candidates."""
+    deja = deja or {}
     noms = (set(categories) | set(TERMES_SECTEUR)) - SANS_SECTEUR
-    ordre = sorted(noms, key=lambda c: (cov_territoire["par"].get(c, 0), c))
+    ordre = sorted(noms, key=lambda c: (deja.get(c, 0), cov_territoire["par"].get(c, 0), c))
     return [(c, TERMES_SECTEUR.get(c) or c.lower()) for c in ordre[:nb]]
 
 
@@ -1341,7 +1342,7 @@ def _resume(dest):
 
 
 def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_strict,
-                 budget=None, par_territoire=REQUETES_PAR_TERRITOIRE, catalogue=lit_catalogue, contexte=lit_page_texte,
+                 budget=None, par_territoire=REQUETES_PAR_TERRITOIRE, catalogue=lit_catalogue, contexte=lit_page_texte, historique=None,
                  delai_site=DELAI_SITE, delai_total=DELAI_TOTAL, rejoue=None):
     """Un passage : pour chaque territoire, ses secteurs les moins fournis ; vérification des sites nouveaux ;
     doublons, transporteurs et non-boutiques écartés ; preuves ambiguës laissées « à vérifier ».
@@ -1374,7 +1375,7 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
     else:
         for tid in territoires:
             nom = NOMS[tid]["fr"][0]
-            for cat, terme in secteurs_peu_fournis(cov[tid], categories, par_territoire):
+            for cat, terme in secteurs_peu_fournis(cov[tid], categories, par_territoire, (historique or {}).get(tid)):
                 q = f'{terme} "{nom}" "frais de livraison"'
                 plan.append({"territoire": tid, "secteur": cat, "q": q, "couverts": cov[tid]["par"].get(cat, 0)})
                 if arret:
@@ -1582,8 +1583,8 @@ def rapport_markdown(res, avant=None, apres=None):
 
 
 def doit_notifier(res, essai=False):
-    """Notification quand le lot contient des propositions (avec preuve ou à vérifier). En essai, toujours, pour tester le canal."""
-    return bool(res["propositions"] or res["a_verifier"]) or essai
+    """Notification quand le lot contient au moins une proposition avec preuve (une seule par lot). En essai, toujours, pour tester le canal."""
+    return bool(res["propositions"]) or essai
 
 
 def notifie(res, depot, jeton, rapport, session=requests, essai=False, lien_passage=""):
@@ -1604,6 +1605,133 @@ def notifie(res, depot, jeton, rapport, session=requests, essai=False, lien_pass
         return r.json().get("html_url") if r.status_code < 300 else None
     except Exception:
         return None
+
+
+# ---- Programme hebdomadaire : mémoire de la rotation, plafonds, bilan ----
+PROGRAMME = {"max_passages": 4, "max_requetes": 24, "ecart_mini_jours": 5}
+ESSAIS_ANTERIEURS = {   # deux passages réels du 10/12/2026 (Saint-Martin, Nouvelle-Calédonie) : comptés dans la rotation, pas dans le programme
+    "5": ["Moto", "Pneus", "Électricité"], "9": ["Moto", "Pneus", "Santé"]}
+
+
+def etat_vide():
+    return {"programme": dict(PROGRAMME), "essais": {k: list(v) for k, v in ESSAIS_ANTERIEURS.items()}, "passages": [], "total_requetes": 0}
+
+
+def etat_lire(chemin):
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            e = json.load(f)
+        base = etat_vide()
+        base.update(e)
+        return base
+    except Exception:
+        return etat_vide()
+
+
+def etat_ecrire(chemin, etat):
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(etat, f, ensure_ascii=False, indent=1, sort_keys=True)
+
+
+def etat_historique(etat):
+    """{territoire: {catégorie: nombre de fois déjà cherchée}} : essais antérieurs + passages du programme."""
+    h = {}
+    for tid, cats in (etat.get("essais") or {}).items():
+        for c in cats:
+            h.setdefault(int(tid), {})[c] = h.get(int(tid), {}).get(c, 0) + 1
+    for p in etat.get("passages", []):
+        for tid, cats in (p.get("secteurs") or {}).items():
+            for c in cats:
+                h.setdefault(int(tid), {})[c] = h.get(int(tid), {}).get(c, 0) + 1
+    return h
+
+
+def etat_passes_par_territoire(etat):
+    """{territoire: nombre de passages (essais compris) où il a été cherché}, en chaînes à largeur fixe pour le tri de choisir_territoires."""
+    n = {}
+    for tid in (etat.get("essais") or {}):
+        n[int(tid)] = n.get(int(tid), 0) + 1
+    for p in etat.get("passages", []):
+        for tid in p.get("territoires", []):
+            n[int(tid)] = n.get(int(tid), 0) + 1
+    return {t: f"{k:03d}" for t, k in n.items()}
+
+
+def programme_autorise(etat, aujourdhui=None):
+    """(ok, raison) : plafonds du programme (4 passages, 24 requêtes) et écart minimal entre deux passages."""
+    pr = etat.get("programme") or PROGRAMME
+    if len(etat["passages"]) >= pr["max_passages"]:
+        return False, f"Programme terminé : {len(etat['passages'])} passages déjà faits (maximum {pr['max_passages']})."
+    if etat.get("total_requetes", 0) + MAX_REQUETES_PASSAGE > pr["max_requetes"]:
+        return False, f"Plafond de {pr['max_requetes']} requêtes atteint ou dépassé par ce passage ({etat.get('total_requetes', 0)} déjà utilisées)."
+    if etat["passages"]:
+        dernier = date.fromisoformat(etat["passages"][-1]["date"])
+        auj = aujourdhui or date.today()
+        if (auj - dernier).days < pr.get("ecart_mini_jours", 5):
+            return False, f"Dernier passage le {dernier.isoformat()} : moins de {pr.get('ecart_mini_jours', 5)} jours, passage refusé (double lancement ?)."
+    return True, ""
+
+
+def etat_ajoute(etat, res, avant, apres, jour=None):
+    """Enregistre un passage terminé. Les crédits viennent du compte SerpApi quand il est lisible, sinon des requêtes lancées."""
+    conso = res["requetes_lancees"]
+    if avant and apres and avant.get("restantes") is not None and apres.get("restantes") is not None:
+        conso = avant["restantes"] - apres["restantes"]
+    secteurs = {}
+    for b in res["bilan"]:
+        secteurs.setdefault(str(b["territoire"]), []).append(b["secteur"])
+    confirmees = {}
+    for f in res["propositions"]:
+        for tid in f.get("recherche", []):
+            if (f["destinations"].get(tid) or {}).get("statut") == "confirme":
+                confirmees.setdefault(str(tid), []).append(f["hote"])
+    etat["passages"].append({
+        "numero": len(etat["passages"]) + 1, "date": (jour or date.today()).isoformat(), "territoires": list(res["territoires"]),
+        "secteurs": secteurs, "requetes": res["requetes_lancees"], "credits": conso, "non_lus": len(res.get("non_lus") or []),
+        "confirmees": {k: sorted(set(v)) for k, v in confirmees.items()}, "a_verifier": len(res["a_verifier"]),
+        "duree_lectures_s": (res.get("delais") or {}).get("duree")})
+    etat["total_requetes"] = sum(p["requetes"] for p in etat["passages"])
+    return etat
+
+
+def bilan_programme(etat):
+    """Nouvelles boutiques confirmées par territoire recherché (sans doublon) et crédits, sur les passages du programme."""
+    par = {}
+    for p in etat["passages"]:
+        for tid, hotes in (p.get("confirmees") or {}).items():
+            par.setdefault(int(tid), set()).update(hotes)
+    return {"passages": len(etat["passages"]), "requetes": sum(p["requetes"] for p in etat["passages"]),
+            "credits": sum(p.get("credits", 0) for p in etat["passages"]),
+            "par_territoire": {t: sorted(v) for t, v in sorted(par.items())},
+            "total_boutiques": len({h for v in par.values() for h in v})}
+
+
+def bilan_markdown(etat):
+    b = bilan_programme(etat)
+    out = [f"# Bilan du programme hebdomadaire — {b['passages']} passage(s)", "",
+           f"- Requêtes SerpApi lancées : **{b['requetes']}** sur 24 autorisées ; crédits consommés (compte SerpApi) : **{b['credits']}**.",
+           f"- Nouvelles boutiques confirmées (un territoire recherché confirmé au moins) : **{b['total_boutiques']}**.", "",
+           "## Nouvelles boutiques confirmées par territoire recherché"]
+    tout = {t: b["par_territoire"].get(t, []) for t in sorted({int(t) for p in etat["passages"] for t in p["territoires"]})}
+    for t, hotes in tout.items():
+        out.append(f"- {NOMS[t]['fr'][0]} : **{len(hotes)}**" + (" — " + ", ".join(hotes) if hotes else ""))
+    out += ["", "## Détail par passage"]
+    for p in etat["passages"]:
+        out.append(f"- Passage {p['numero']} ({p['date']}) : " + " + ".join(NOMS[int(t)]['fr'][0] for t in p["territoires"])
+                   + f" — {p['requetes']} requêtes, {p['credits']} crédit(s), {sum(len(v) for v in p['confirmees'].values())} confirmation(s), "
+                   f"{p['a_verifier']} à vérifier, {p['non_lus']} site(s) non lu(s).")
+    out += ["", "Rien n'a été ajouté à l'annuaire : la validation reste à faire. Programmation terminée après le dernier passage."]
+    return "\n".join(out)
+
+
+def ouvre_ticket(depot, jeton, titre, corps, session=requests):
+    try:
+        r = session.post(f"https://api.github.com/repos/{depot}/issues", json={"title": titre, "body": corps},
+                         headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json"}, timeout=30)
+        return r.json().get("html_url") if r.status_code < 300 else None
+    except Exception:
+        return None
+
 
 
 def main():
@@ -1635,14 +1763,33 @@ def main():
                 print(f"::notice title=rapport-rejeu-{k // 3500}::{morceau}")
         return
     if a[:1] == ["--passage-auto"]:       # passage planifié : « 5,9 » = territoires forcés ; vide = rotation. Lecture seule.
-        essai = os.environ.get("ESSAI_NOTIF", "1") == "1"
+        essai = os.environ.get("ESSAI_NOTIF", "0") == "1"
         cle = os.environ.get("SERPAPI_KEY", "").strip()
         avant = compte_serpapi(cle) if cle else None
         boutiques, livraisons = lit_annuaire()
         cov = couverture(boutiques, livraisons)
-        forces = [int(x) for x in re.findall(r"\d+", a[1] if len(a) > 1 else "") if int(x) in NOMS]
-        territoires = forces or choisir_territoires(cov)
-        res = passage_auto(territoires, cle, annuaire=(boutiques, livraisons), budget=Budget(),
+        arg = a[1] if len(a) > 1 else ""
+        forces = [int(x) for x in re.findall(r"\d+", arg) if int(x) in NOMS]
+        fichier_etat = os.environ.get("ETAT_FICHIER", "").strip()
+        etat = etat_lire(fichier_etat) if fichier_etat else None
+        programme = bool(etat is not None and not forces)          # rotation + plafonds + enregistrement ; un lancement forcé n'enregistre rien
+        historique = etat_historique(etat) if etat is not None else None
+        if arg.strip() == "plan":                                  # essai sans requête : plan de rotation + preuve que l'état peut s'écrire
+            ok, raison = programme_autorise(etat)
+            t = choisir_territoires(cov, etat_passes_par_territoire(etat))
+            print("Programme autorisé :", ok, raison)
+            for tid in t:
+                print(f"Plan {NOMS[tid]['fr'][0]} :", [c for c, _ in secteurs_peu_fournis(cov[tid], {c for b in boutiques for c in (b.get('categories') or [])}, REQUETES_PAR_TERRITOIRE, historique.get(tid))])
+            etat["verif_ecriture"] = maintenant()
+            etat_ecrire(fichier_etat, etat)
+            return
+        if programme:
+            ok, raison = programme_autorise(etat)
+            if not ok:
+                print(raison, "Aucune requête lancée.")
+                return
+        territoires = forces or choisir_territoires(cov, etat_passes_par_territoire(etat) if etat is not None else None)
+        res = passage_auto(territoires, cle, annuaire=(boutiques, livraisons), budget=Budget(), historique=historique,
                            delai_site=int(os.environ.get("DELAI_SITE", DELAI_SITE)), delai_total=int(os.environ.get("DELAI_TOTAL", DELAI_TOTAL)))
         apres = compte_serpapi(cle) if cle else None
         res["serpapi"] = {"avant": avant, "apres": apres}
@@ -1663,6 +1810,17 @@ def main():
                 if os.environ.get("GITHUB_RUN_ID") else "")
         url = notifie(res, depot, jeton, rapport, essai=essai, lien_passage=lien) if depot and jeton else None
         print("\nNotification :", url or "non envoyée (rien à signaler, jeton absent ou échec)")
+        if programme:
+            etat_ajoute(etat, res, avant, apres)
+            etat_ecrire(fichier_etat, etat)
+            print("État enregistré : passage", len(etat["passages"]), "sur", etat["programme"]["max_passages"], "; requêtes cumulées", etat["total_requetes"])
+            if len(etat["passages"]) >= etat["programme"]["max_passages"] and depot and jeton:
+                bilan = bilan_markdown(etat)
+                with open("sortie/bilan-programme.md", "w", encoding="utf-8") as f:
+                    f.write(bilan)
+                print(bilan)
+                u2 = ouvre_ticket(depot, jeton, f"Bilan des {len(etat['passages'])} passages hebdomadaires de découverte", f"@{depot.split('/')[0]} programme terminé.\n\n" + bilan)
+                print("Bilan :", u2 or "ticket non créé")
         return
     if a[:1] == ["--essai-secteurs"] and len(a) == 2:   # « territoire[|requêtes max] » : tous les secteurs, lecture seule
         champs = (a[1].split("|") + [""])[:2]

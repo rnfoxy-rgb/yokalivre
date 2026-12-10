@@ -32,8 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
-      issues: write        # uniquement pour la notification du passage « decouverte_auto »
+      contents: write      # uniquement pour la branche « etat-robot » (mémoire de la rotation) ; jamais main, jamais le site
+      issues: write        # uniquement pour les notifications du passage « decouverte_auto »
     steps:
       - uses: actions/checkout@v4
 
@@ -84,12 +84,18 @@ jobs:
 
       # Passage automatique de découverte (planifié) : lecture seule, 6 requêtes SerpApi au plus, un seul rapport,
       # notification par ticket GitHub. Pas de clé d'écriture ici : le passage ne peut rien écrire dans la base.
+      - name: Lire l'état de la rotation (branche etat-robot)
+        if: ${{ inputs.mode == 'decouverte_auto' }}
+        run: |
+          git fetch origin etat-robot 2>/dev/null && git show origin/etat-robot:etat-rotation.json > robot/etat-rotation.json || echo "pas d'état trouvé : départ à vide"
+
       - name: Passage de découverte automatique
         if: ${{ inputs.mode == 'decouverte_auto' }}
         env:
+          ETAT_FICHIER: etat-rotation.json
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ESSAI_NOTIF: "1"
+          ESSAI_NOTIF: "0"
           ESSAI: ${{ inputs.essai }}
           DELAI_TOTAL: "1200"
         run: |
@@ -104,6 +110,21 @@ jobs:
         run: |
           cd robot
           python3 decouvre.py --rejeu-passage "${{ inputs.essai || 'rejeu-passage-1.json' }}"
+
+      - name: Enregistrer l'état de la rotation (branche etat-robot)
+        if: ${{ always() && inputs.mode == 'decouverte_auto' && hashFiles('robot/etat-rotation.json') != '' }}
+        run: |
+          git config user.name "robot-yokalivre"
+          git config user.email "robot-yokalivre@users.noreply.github.com"
+          git fetch origin etat-robot
+          git worktree add -B etat-robot /tmp/etat origin/etat-robot
+          cp robot/etat-rotation.json /tmp/etat/etat-rotation.json
+          cd /tmp/etat
+          if git diff --quiet; then echo "état inchangé"; else
+            git add etat-rotation.json
+            git commit -m "État de la rotation après passage $(date -u +%F)"
+            git push origin HEAD:etat-robot
+          fi
 
       - name: Rapport du passage (à télécharger)
         if: ${{ always() && (inputs.mode == 'decouverte_auto' || inputs.mode == 'decouverte_rejeu') }}
