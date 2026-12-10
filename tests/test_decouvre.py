@@ -417,3 +417,9 @@ class LocalSansTerritoireNomme(unittest.TestCase):
                "pour cumuler des avantages, et les cadeaux sont ensuite envoyés ou livrés selon le choix du membre.")
         r = verifie({"/": page_titre("Mr.Bricolage Mayotte", "<p>Bienvenue.</p>"), "/cgu": page("<p>" + txt + "</p>")}, 4, serp="/cgu")
         self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+
+    def test_envoi_d_informations_n_est_pas_une_livraison(self):
+        txt = "Le membre accepte l'envoi d'informations par e-mail par Mr.Bricolage Mayotte ; sur place en magasin, la carte est remise."
+        r = verifie({"/": page_titre("Mr.Bricolage Mayotte", "<p>Bienvenue.</p>"), "/cgu": page("<p>" + txt + "</p>")}, 4, serp="/cgu")
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")

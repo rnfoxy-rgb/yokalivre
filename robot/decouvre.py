@@ -231,7 +231,7 @@ QUALIF_PRIX = re.compile(
     r"\bexcluding (?:vat|tax(?:es)?|duties|shipping|delivery|fees|postage)\b|\bexclusive of (?:vat|tax(?:es)?|shipping)\b", re.I)
 # Une livraison proposée par la boutique : verbe ou nom de livraison/expédition (« délivrance » n'en est pas une).
 LIVRE = re.compile(
-    r"\blivr|\bexpedi|\benvoi|\bship|\bdeliver|\bversand|\bliefer|\benvio|\bspedi|\bverzend|\bentrega|送料|配送|"
+    r"\blivr|\bexpedi|\benvoi (?:d.un |de la |des |du |de votre |de vos )?(?:colis|commandes?|produits?|articles?|marchandises?)|\benvoy\w+ (?:vos |votre |les |la |le |l.)?(?:colis|commandes?|produits?|articles?|marchandises?)|\bship|\bdeliver|\bversand|\bliefer|\benvio|\bspedi|\bverzend|\bentrega|送料|配送|"
     r"\bcolis\b|\bpostage", re.I)
 # Montant ou transporteur : une phrase de tarif postal compte aussi (« EMS 3 200 JPY »).
 TARIF_POSTAL = re.compile(r"\bems\b|frais de port|\bport (?:offert|gratuit)|\d\s?(?:€|eur|usd|jpy|gbp|cad|aud|chf|xpf|\$|£|¥|円)", re.I)
