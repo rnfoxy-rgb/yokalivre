@@ -597,14 +597,14 @@ class PassageAuto(unittest.TestCase):
         rech, appels = self.fausse_recherche()
         b = d.Budget(50)                                               # demande excessive : plafonnée à 6
         self.assertEqual(b.maximum, 6)
-        res = d.passage_auto([5, 9, 10, 8], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b)
+        res = d.passage_auto([5, 9, 10, 8], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b, catalogue=lambda u: [])
         self.assertEqual(len(appels), 6)
         self.assertEqual(res["requetes_lancees"], 6)
         self.assertEqual(len(res["plan"]), 12)                         # 4 territoires × 3 prévus, 6 seulement lancés
 
     def test_doublons_non_boutiques_et_preuves_ambigues(self):
         rech, appels = self.fausse_recherche()
-        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie)
+        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, catalogue=lambda u: [])
         self.assertEqual(len(appels), 6)
         self.assertEqual([x["hote"] for x in res["doublons"]], ["deja-connue.fr"])
         self.assertEqual([x["hote"] for x in res["ecartes"]], ["annuaire-boutiques.fr"])
@@ -641,6 +641,92 @@ class PassageAuto(unittest.TestCase):
         def rech(q, cle):
             raise d.ErreurRecherche("quota", "Quota épuisé")
         b = d.Budget()
-        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b)
+        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b, catalogue=lambda u: [])
         self.assertEqual(b.utilisees, 1)                                # arrêt dès la première erreur de quota
         self.assertEqual(res["propositions"], [])
+
+
+class CorrectionsPasseAuto(unittest.TestCase):
+    BOUTIQUES = [{"id": 1, "nom": "X", "url": "https://x.fr", "categories": ["Beauté"]}]
+    ANN = (BOUTIQUES, [])
+
+    def dossier(self, extrait, url, tid=5, statut="confirme"):
+        return {tid: {"statut": statut, "preuve_url": url, "extrait": extrait, "restrictions": [], "alertes": []}}
+
+    def lance(self, sites, catalogues=None, **kw):
+        """sites : {hote: (nom, accueil, destinations)}"""
+        def verifie(site, url, tid):
+            nom, accueil, dest = sites[d.hote(site)]
+            return {"nom": nom, "texte_accueil": accueil, "expedition_depuis": "", "destinations": dest}
+        cat = (lambda u: (catalogues or {}).get(d.hote(u), []))
+        rej = [{"url": "https://" + h + "/", "titre": sites[h][0], "extrait": "", "territoires": [5]} for h in sites]
+        return d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=verifie, catalogue=cat, rejoue=rej, **kw)
+
+    def test_montbonnot_saint_martin_n_est_pas_une_preuve(self):
+        self.assertFalse(d.mention_territoire_valide("à 180, Avenue de l'Europe – 38330 Montbonnot-Saint-Martin), si, après avoir enjoint la livraison", 5))
+        self.assertFalse(d.mention_territoire_valide("Livraison depuis Saint-Martin-de-Crau sous 48 h", 5))
+        self.assertFalse(d.mention_territoire_valide("Livraison au 12 rue X, 69000 Lyon Cedex, Saint-Martin", 5))
+        self.assertTrue(d.mention_territoire_valide("Nous livrons à Saint-Martin (partie française) en 10 jours.", 5))
+        self.assertTrue(d.mention_territoire_valide("Livraison : Martinique, Guadeloupe, Saint-Martin, Saint-Barthélemy.", 5))
+
+    def test_confirmation_retiree_si_seule_mention_est_une_commune(self):
+        eu = self.dossier("Euromaster d'effectuer la livraison à Montbonnot-Saint-Martin", "https://euromaster.fr/cgv")
+        res = self.lance({"euromaster.fr": ("Pneus Euromaster", "Pneus auto ajouter au panier", eu)})
+        self.assertEqual(res["propositions"], [])
+        self.assertEqual(res["controle"][0]["avant"][5]["statut"], "confirme")
+        self.assertEqual(res["controle"][0]["apres"], {})
+        self.assertIn("commune", res["controle"][0]["retrogrades"][0]["motif"])
+
+    def test_preuve_hors_marchand_ou_blog_reste_a_verifier(self):
+        ok = "Nous livrons à Saint-Martin sous 10 jours, frais de port 20 EUR."
+        res = self.lance({"a.fr": ("A", "x", self.dossier(ok, "https://autre-site.com/livraison")),
+                          "b.fr": ("B", "x", self.dossier(ok, "https://b.fr/2026/09/18/noel")),
+                          "c.fr": ("C", "x", self.dossier(ok, "https://c.fr/pages/livraison"))})
+        self.assertEqual([x["hote"] for x in res["propositions"]], ["c.fr"])
+        self.assertEqual(sorted(x["hote"] for x in res["a_verifier"]), ["a.fr", "b.fr"])
+
+    def test_transporteur_ecarte(self):
+        dest = self.dossier("Nous livrons à Saint-Martin sous 10 jours", "https://safel.fr/livraison")
+        res = self.lance({"safel.fr": ("Livraison de colis dans les DOM-TOM - SAFEL", "Envoi de colis vers les Antilles, transport de colis, devis", dest)})
+        self.assertEqual(res["propositions"], [])
+        self.assertIn("transporteur", res["ecartes"][0]["raison"])
+
+    def test_categorie_d_apres_le_catalogue_et_doute(self):
+        dest = self.dossier("Nous livrons à Saint-Martin sous 10 jours", "https://m.fr/livraison")
+        moto = ["Kit chaîne moto", "Pneu moto 120/70", "Rétroviseur moto", "Pièces moto"]
+        res = self.lance({"m.fr": ("Boutique", "The best shop, cafe racer, the", dest),
+                          "n.fr": ("Boutique 2", "Bienvenue", self.dossier("Nous livrons à Saint-Martin sous 10 jours", "https://n.fr/livraison"))}, catalogues={"m.fr": moto, "n.fr": ["Truc", "Machin", "Objet"]})
+        par = {x["hote"]: x for x in res["propositions"]}
+        self.assertEqual(par["m.fr"]["secteur"], "Auto & Moto")
+        self.assertEqual(par["m.fr"]["secteur_source"], "catalogue")
+        self.assertEqual(par["n.fr"]["secteur"], "À vérifier")                   # doute : jamais « Alimentation » par hasard
+        self.assertEqual(d.categorie_depuis(["Moto the the the the thé"], "catalogue")[0], None)
+
+    def test_site_lent_on_passe_au_suivant_et_le_rapport_sort(self):
+        import time as t
+        dest = self.dossier("Nous livrons à Saint-Martin sous 10 jours", "https://rapide.fr/livraison")
+        def verifie(site, url, tid):
+            if "lent" in site:
+                t.sleep(5)
+            return {"nom": "R", "texte_accueil": "x", "expedition_depuis": "", "destinations": dest}
+        rej = [{"url": "https://lent.fr/", "territoires": [5]}, {"url": "https://rapide.fr/", "territoires": [5]}]
+        debut = t.time()
+        res = d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=verifie, catalogue=lambda u: [], rejoue=rej, delai_site=1, delai_total=30)
+        self.assertLess(t.time() - debut, 4)                                     # n'a pas attendu les 5 s
+        self.assertEqual([x["hote"] for x in res["non_lus"]], ["lent.fr"])
+        self.assertEqual([x["hote"] for x in res["propositions"]], ["rapide.fr"])
+        md = d.rapport_markdown(res)
+        self.assertIn("lent.fr", md)
+        self.assertIn("site lent", md)
+
+    def test_delai_total_du_lot(self):
+        import time as t
+        dest = self.dossier("Nous livrons à Saint-Martin sous 10 jours", "https://a.fr/livraison")
+        def verifie(site, url, tid):
+            t.sleep(0.6)
+            return {"nom": "R", "texte_accueil": "x", "expedition_depuis": "", "destinations": dest}
+        rej = [{"url": f"https://s{i}.fr/", "territoires": [5]} for i in range(6)]
+        res = d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=verifie, catalogue=lambda u: [], rejoue=rej, delai_site=5, delai_total=1)
+        self.assertGreaterEqual(len(res["non_lus"]), 3)
+        self.assertIn("délai total", res["non_lus"][-1]["raison"])
+        self.assertIn("Sites non lus", d.rapport_markdown(res))

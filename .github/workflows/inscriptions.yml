@@ -17,7 +17,7 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai", "decouverte_auto"]
+        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai", "decouverte_auto", "decouverte_rejeu"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal ; en mode decouverte_auto : numéros de territoires (ex. 5,9), vide = rotation"
         required: false
@@ -45,7 +45,7 @@ jobs:
         run: pip install --quiet -r robot/requirements.txt
 
       - name: Traiter les inscriptions
-        if: ${{ inputs.mode != 'decouverte_auto' }}
+        if: ${{ inputs.mode != 'decouverte_auto' && inputs.mode != 'decouverte_rejeu' }}
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
@@ -95,8 +95,15 @@ jobs:
           cd robot
           python3 decouvre.py --passage-auto "$ESSAI"
 
+      # Rejeu : relit des adresses déjà trouvées (robot/rejeu-passage-1.json). Aucune clé SerpApi, aucune clé d'écriture, aucune notification.
+      - name: Rejeu du passage (sans SerpApi)
+        if: ${{ inputs.mode == 'decouverte_rejeu' }}
+        run: |
+          cd robot
+          python3 decouvre.py --rejeu-passage rejeu-passage-1.json
+
       - name: Rapport du passage (à télécharger)
-        if: ${{ always() && inputs.mode == 'decouverte_auto' }}
+        if: ${{ always() && (inputs.mode == 'decouverte_auto' || inputs.mode == 'decouverte_rejeu') }}
         uses: actions/upload-artifact@v4
         with:
           name: rapport-decouverte
@@ -106,7 +113,7 @@ jobs:
       # Découverte de boutiques : étape indépendante. Si elle échoue (clé SerpApi absente, quota,
       # erreur), l'étape ci-dessus (formulaire « Proposer un site ») n'est pas touchée.
       - name: Découverte de boutiques (lots de l'administration)
-        if: ${{ !inputs.essai && inputs.mode != 'decouverte_auto' && (inputs.mode == 'decouverte' || inputs.mode == 'inscriptions' || github.event.schedule == '23 * * * *') }}
+        if: ${{ !inputs.essai && inputs.mode != 'decouverte_auto' && inputs.mode != 'decouverte_rejeu' && (inputs.mode == 'decouverte' || inputs.mode == 'inscriptions' || github.event.schedule == '23 * * * *') }}
         continue-on-error: true
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
