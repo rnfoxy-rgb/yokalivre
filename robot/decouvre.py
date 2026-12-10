@@ -111,6 +111,7 @@ CATEGORIES = {
     "Sport": {"fr": "sport", "en": "sports", "de": "Sport", "es": "deporte"},
     "Loisirs": {"fr": "loisirs", "en": "hobby", "de": "Hobby", "es": "ocio"},
     "Modélisme": {"fr": "modélisme", "en": "RC models", "de": "Modellbau", "es": "modelismo"},
+    "Outillage": {"fr": "outillage", "en": "power tools", "de": "Werkzeug", "es": "herramientas"},
 }
 
 
@@ -606,12 +607,99 @@ def traite_tous(base, cle):
         print(json.dumps(traite_lot(base, lot, cle), ensure_ascii=False))
 
 
+# --------------------------------------------------------------------------
+# Essai à blanc : recherche + lecture des pages marchandes, sortie en tableau.
+# Ne dépend ni de l'admin ni des nouvelles tables ; n'écrit RIEN (annuaire lu seulement).
+# --------------------------------------------------------------------------
+
+SUPABASE_URL = "https://mhjwzcftxcbkgoclxvtp.supabase.co/rest/v1"
+# Clé publique « publishable » (la même que celle du site, lecture seule soumise aux règles de la base).
+CLE_LECTURE = os.environ.get("DECOUVRE_CLE_LECTURE", "sb_publishable_DafJ7MQeazZQct5PrYRnSA_dS9inKZz")
+
+
+def lit_annuaire(session=requests):
+    h = {"apikey": CLE_LECTURE, "Authorization": "Bearer " + CLE_LECTURE}
+    b = session.get(f"{SUPABASE_URL}/boutiques?select=id,nom,url,lien_echecs&limit=1000", headers=h, timeout=40).json()
+    lv = session.get(f"{SUPABASE_URL}/livraisons?select=boutique_id,territoire_id,statut&limit=5000", headers=h, timeout=40).json()
+    if not isinstance(b, list) or not isinstance(lv, list):
+        raise RuntimeError("annuaire illisible")
+    return b, lv
+
+
+def _cellule(t):
+    return re.sub(r"\s+", " ", str(t or "")).replace("|", "/").strip()
+
+
+def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
+              langues=("fr", "en"), max_requetes=4, max_candidats=MAX_CANDIDATS):
+    """Rend (lignes, notes). N'écrit rien nulle part."""
+    notes, trouves = [], {}
+    reqs = requetes(tid, categorie, list(langues), maximum=max_requetes)
+    nb = 0
+    for r in reqs:
+        try:
+            liste = recherche(r["q"], cle_serpapi)
+        except ErreurRecherche as e:
+            notes.append(f"{r['q']} → {e.message}")
+            if e.genre in ("cle_absente", "quota"):
+                break
+            continue
+        nb += 1
+        for x in liste:
+            h = hote(x["url"])
+            if h and not HOTES_ECARTES.search(h) and h not in trouves:
+                trouves[h] = (site_de(x["url"]), x["url"], r["q"])
+    notes.insert(0, f"{nb}/{len(reqs)} requêtes SerpApi réussies ; {len(trouves)} sites distincts trouvés.")
+    lignes = []
+    if not trouves:
+        return lignes, notes
+    boutiques, livraisons = annuaire if annuaire is not None else lit_annuaire()
+    connues = {hote(b["url"]): b for b in boutiques}
+    livres = {}
+    for l in livraisons:
+        livres.setdefault(l["boutique_id"], {})[l["territoire_id"]] = l["statut"]
+    for h, (u_site, u_serp, q) in list(trouves.items())[:max_candidats]:
+        try:
+            rap = verifie(u_site, u_serp, tid)
+        except Exception as e:
+            lignes.append({"hote": h, "nom": "", "annuaire": "?", "statut": "erreur de lecture", "preuve": "",
+                           "restrictions": type(e).__name__})
+            continue
+        d = rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "restrictions": []}
+        b = connues.get(h)
+        if b:
+            etat_base = livres.get(b["id"], {}).get(tid, "absent pour ce territoire")
+            annu = f"oui : {b['nom']} (id {b['id']}, base : {etat_base})"
+        else:
+            annu = "NON — absente"
+        lignes.append({"hote": h, "nom": rap.get("nom") or "", "annuaire": annu, "statut": d["statut"],
+                       "preuve": d.get("preuve_url") or "", "restrictions": " ; ".join(d.get("restrictions") or [])})
+    return lignes, notes
+
+
+def tableau(lignes, notes, tid, categorie):
+    out = [f"# Essai à blanc — {categorie or 'toutes catégories'} → {NOMS_FR(tid)}", ""]
+    out += [f"- {n}" for n in notes] + [""]
+    out.append("| Site | Nom lu | Dans l'annuaire ? | Livraison (page officielle) | Lien de preuve | Restrictions |")
+    out.append("|---|---|---|---|---|---|")
+    ordre = {"confirme": 0, "a_verifier": 1, "exclu": 2, "aucune_preuve": 3}
+    for l in sorted(lignes, key=lambda x: (ordre.get(x["statut"], 4), "absente" not in x["annuaire"])):
+        out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "statut", "preuve", "restrictions")) + " |")
+    return "\n".join(out)
+
+
 def main():
     a = sys.argv[1:]
     if a[:1] == ["--verifie"] and len(a) == 4:        # essai à blanc d'un site : rien n'est écrit
         rap = verifie_site(a[1], a[2], int(a[3]))
         rap["destinations"] = {NOMS_FR(k): v for k, v in rap["destinations"].items()}
         print(json.dumps(rap, ensure_ascii=False, indent=1))
+        return
+    if a[:1] == ["--essai-lot"] and len(a) == 2:      # « territoire|catégorie » ; rien n'est écrit
+        t, _, c = a[1].partition("|")
+        tid = int(t)
+        lignes, notes = essai_lot(tid, c.strip() or None, os.environ.get("SERPAPI_KEY", "").strip())
+        print(tableau(lignes, notes, tid, c.strip() or None))
         return
     from demandes import Base
     cle_base = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()

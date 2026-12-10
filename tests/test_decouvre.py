@@ -260,5 +260,39 @@ class Lots(unittest.TestCase):
         self.assertEqual(ok[0]["url"], "https://a.test/x")
 
 
+
+class EssaiABlanc(unittest.TestCase):
+    ANNUAIRE = ([{"id": 5, "nom": "Midmanu", "url": "https://www.midmanu.fr", "lien_echecs": 0}],
+                [{"boutique_id": 5, "territoire_id": 4, "statut": "confirme"}])
+
+    def faux_verifie(self, u_site, u_serp, tid):
+        return {"site": u_site, "nom": "Nom " + d.hote(u_site), "destinations": {tid: {
+            "statut": "confirme", "preuve_url": u_site + "/livraison", "restrictions": ["colis > 30 kg exclus"]}}}
+
+    def test_nouvelle_boutique_et_boutique_connue_en_tableau_sans_ecriture(self):
+        def recherche(q, cle):
+            return [{"titre": "a", "url": "https://www.midmanu.fr/livraison", "extrait": ""},
+                    {"titre": "b", "url": "https://outils-neufs.example/livraison", "extrait": ""},
+                    {"titre": "c", "url": "https://www.facebook.com/x", "extrait": ""}]
+        lignes, notes = d.essai_lot(4, "Outillage", "cle", annuaire=self.ANNUAIRE, recherche=recherche, verifie=self.faux_verifie)
+        par_hote = {l["hote"]: l for l in lignes}
+        self.assertEqual(set(par_hote), {"midmanu.fr", "outils-neufs.example"})     # facebook écarté
+        self.assertIn("NON", par_hote["outils-neufs.example"]["annuaire"])
+        self.assertIn("oui : Midmanu", par_hote["midmanu.fr"]["annuaire"])
+        self.assertEqual(par_hote["outils-neufs.example"]["statut"], "confirme")
+        txt = d.tableau(lignes, notes, 4, "Outillage")
+        self.assertIn("outils-neufs.example/livraison", txt)
+        self.assertIn("colis > 30 kg exclus", txt)
+
+    def test_cle_absente_message_clair(self):
+        lignes, notes = d.essai_lot(4, "Outillage", "", annuaire=self.ANNUAIRE)
+        self.assertEqual(lignes, [])
+        self.assertTrue(any("SERPAPI_KEY" in n for n in notes))
+
+    def test_categorie_outillage_produit_des_requetes_mayotte(self):
+        qs = [r["q"] for r in d.requetes(4, "Outillage", ["fr", "en"])]
+        self.assertTrue(any("outillage" in q and "Mayotte" in q for q in qs))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

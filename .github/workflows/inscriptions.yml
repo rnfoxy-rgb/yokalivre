@@ -17,7 +17,7 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom"]
+        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
         required: false
@@ -44,6 +44,7 @@ jobs:
       - name: Traiter les inscriptions
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           ESSAI: ${{ inputs.essai }}
           MODE: ${{ inputs.mode || (github.event.schedule == '41 11 * * *' && 'recherche') || 'inscriptions' }}
         run: |
@@ -60,6 +61,9 @@ jobs:
             python3 recherche.py --ecrire
           elif [ "$MODE" = "decouverte" ]; then
             echo "Découverte : traitée à l'étape suivante."
+          elif [ "$MODE" = "decouverte_essai" ]; then
+            # essai à blanc : « territoire|catégorie » (ex. 4|Outillage) ; recherche SerpApi + lecture des pages, rien d'écrit
+            python3 decouvre.py --essai-lot "$ESSAI"
           elif [ "$MODE" = "verifie" ]; then
             IFS='|' read -r U S T <<< "$ESSAI"
             DECOUVRE_APERCU=1 python3 decouvre.py --verifie "$U" "$S" "$T"
