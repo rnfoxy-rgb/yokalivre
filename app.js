@@ -449,13 +449,12 @@ function fiche(b, terme, territoireId, aVerifier) {
   // ---- colonne 3 : l'action
   // Le bouton ouvre toujours la page d'accueil de la boutique (contrôlée chaque
   // jour par le robot) : plus de page Google ni de recherche interne qui casse.
-  const sansMot = !terme.trim();
   const bloc = elt('div', '', 'bloc-action');
   const a = elt('a', '', 'primaire');
   a.target = '_blank'; a.rel = 'noopener noreferrer';
   a.href = b.url;
   a.append(document.createTextNode('Voir la boutique'), icone('fleche'));
-  suivreClic(a, b, sansMot ? 'fiche' : 'recherche');
+  suivreClic(a, b, 'bouton'); // « Voir la boutique » : compté à part du lien du nom (« fiche »)
   bloc.append(a);
   bloc.append(boutonAvis(b));
   art.append(bloc);
@@ -683,7 +682,18 @@ function journal(type, terme) {
 // Même règle que le reste du journal : anonyme, et les visites de l'éditeur
 // ne comptent pas. Le clic du milieu (nouvel onglet) est compté aussi.
 function suivreClic(lien, b, nature) {
-  const f = () => journal('clic', b.nom + ' · ' + nature);
+  // Un geste = un clic compté : un double-clic ou un rebond dans la seconde et demie
+  // ne compte pas deux fois. Le lien n'est jamais retenu ni modifié : s'il y a un souci
+  // de comptage, la boutique s'ouvre quand même.
+  let dernier = 0;
+  const f = () => {
+    try {
+      const t = Date.now();
+      if (t - dernier < 1500) return;
+      dernier = t;
+      journal('clic', b.nom + ' · ' + nature);
+    } catch (e) { /* le comptage ne doit jamais gêner le lien */ }
+  };
   lien.addEventListener('click', f);
   lien.addEventListener('auxclick', f);
 }

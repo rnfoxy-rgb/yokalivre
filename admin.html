@@ -122,6 +122,89 @@ function courbe(visites, recherches) {
   return bloc;
 }
 
+
+// Clics sur « Voir la boutique » : 30 derniers jours, par boutique et par territoire choisi par le visiteur.
+// Ne lit que type / terme / territoire / quand du journal : aucun identifiant personnel.
+const TERRITOIRES_ORDRE = ['Martinique', 'Guadeloupe', 'Guyane', 'La Réunion', 'Mayotte', 'Saint-Martin',
+  'Saint-Barthélemy', 'Saint-Pierre-et-Miquelon', 'Polynésie française', 'Nouvelle-Calédonie', 'Wallis-et-Futuna'];
+const ABREGE = { 'Martinique': 'Martinique', 'Guadeloupe': 'Guadeloupe', 'Guyane': 'Guyane', 'La Réunion': 'Réunion',
+  'Mayotte': 'Mayotte', 'Saint-Martin': 'St-Martin', 'Saint-Barthélemy': 'St-Barth', 'Saint-Pierre-et-Miquelon': 'SPM',
+  'Polynésie française': 'Polynésie', 'Nouvelle-Calédonie': 'N.-Calédonie', 'Wallis-et-Futuna': 'Wallis' };
+
+function donneesDeTest() {
+  // Exemple fictif (page ouverte avec ?demo=1 sur une page d'essai seulement) : rien n'est lu ni écrit en base.
+  const noms = ['Boutique test Outillage', 'Boutique test Beauté', 'Boutique test Auto', 'Boutique test Téléphonie', 'Boutique test Mode'];
+  const poids = [[9, 3, 1, 2, 4, 0, 0, 0, 1, 1, 0], [6, 5, 2, 1, 1, 1, 0, 0, 0, 0, 0], [8, 4, 2, 3, 2, 0, 1, 0, 1, 2, 1],
+                 [3, 2, 0, 1, 0, 0, 0, 0, 2, 1, 0], [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
+  const lignes = []; let k = 0;
+  noms.forEach((n, i) => poids[i].forEach((c, j) => { for (let m = 0; m < c; m++, k++)
+    lignes.push({ quand: new Date(Date.now() - ((k * 37) % 29) * 86400e3 - 3600e3).toISOString(),
+      terme: n + ' · bouton', territoire: TERRITOIRES_ORDRE[j] }); }));
+  lignes.push({ quand: new Date().toISOString(), terme: 'Boutique test Mode · bouton', territoire: null });
+  lignes.push({ quand: new Date(Date.now() - 45 * 86400e3).toISOString(), terme: 'Boutique test Mode · bouton', territoire: 'Mayotte' }); // trop ancien : ignoré
+  return lignes;
+}
+
+async function lireClics30() {
+  const depuis = new Date(Date.now() - 30 * 86400e3).toISOString();
+  const essai = /\.pages\.dev$/.test(location.hostname) && new URLSearchParams(location.search).get('demo') === '1';
+  if (essai) return { lignes: donneesDeTest().filter(l => l.quand >= depuis), essai: true };
+  const lignes = [];
+  for (let p = 0; p < 20; p++) {   // 20 000 clics au plus sur 30 jours
+    const r = await fetch(API + '/journal?select=quand,terme,territoire&type=eq.clic&quand=gte.' + encodeURIComponent(depuis)
+      + '&order=quand.desc&limit=1000&offset=' + (p * 1000), { headers: { apikey: CLE, Authorization: 'Bearer ' + CLE } });
+    if (!r.ok) return null;
+    const lot = await r.json();
+    lignes.push(...lot);
+    if (lot.length < 1000) break;
+  }
+  return { lignes, essai: false };
+}
+
+function tableauClics30(lecture) {
+  const bloc = document.createElement('div');
+  bloc.append(elt('h2', 'Clics sur « Voir la boutique » — 30 derniers jours'));
+  if (!lecture) { bloc.append(elt('p', 'Lecture impossible pour l’instant.', 'erreur')); return bloc; }
+  if (lecture.essai) bloc.append(elt('p', 'DONNÉES DE TEST — exemple fictif, rien de réel.', 'erreur'));
+  // « bouton » = nouveau suivi ; « recherche » = ancien suivi du même bouton (avant le 10/12). Les clics sur le nom ou sur
+  // « Voir la source » ne sont pas comptés ici.
+  const clics = lecture.lignes.filter(l => /· (bouton|recherche)$/.test(l.terme || ''));
+  if (!clics.length) { bloc.append(elt('p', 'Aucun clic sur la période.', 'vide')); return bloc; }
+  const COLS = [...TERRITOIRES_ORDRE, 'Non choisi'];
+  const m = new Map();
+  for (const l of clics) {
+    const nom = l.terme.replace(/ · (bouton|recherche)$/, '');
+    const t = TERRITOIRES_ORDRE.includes(l.territoire) ? l.territoire : 'Non choisi';
+    if (!m.has(nom)) m.set(nom, { total: 0, par: {} });
+    const e = m.get(nom); e.total++; e.par[t] = (e.par[t] || 0) + 1;
+  }
+  const lignes = [...m.entries()].sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
+  const utiles = COLS.filter(c => lignes.some(([, e]) => e.par[c]));
+  const enveloppe = elt('div', null, 'defile');
+  enveloppe.style.cssText = 'overflow-x:auto;-webkit-overflow-scrolling:touch';
+  const t = document.createElement('table');
+  const thead = document.createElement('thead'); const tr = document.createElement('tr');
+  for (const h of ['Boutique', 'Total', ...utiles.map(c => ABREGE[c] || c)]) tr.append(elt('th', h));
+  thead.append(tr); t.append(thead);
+  const corps = document.createElement('tbody');
+  for (const [nom, e] of lignes) {
+    const r = document.createElement('tr');
+    r.append(elt('td', nom));
+    const tot = elt('td', String(e.total)); tot.className = 'n'; tot.style.fontWeight = '700'; r.append(tot);
+    for (const c of utiles) { const td = elt('td', e.par[c] ? String(e.par[c]) : '·'); td.className = 'n'; r.append(td); }
+    corps.append(r);
+  }
+  const pied = document.createElement('tr');
+  pied.append(elt('td', 'Tous'));
+  const gt = elt('td', String(clics.length)); gt.className = 'n'; gt.style.fontWeight = '700'; pied.append(gt);
+  for (const c of utiles) { const td = elt('td', String(lignes.reduce((a, [, e]) => a + (e.par[c] || 0), 0))); td.className = 'n'; td.style.fontWeight = '700'; pied.append(td); }
+  corps.append(pied);
+  t.append(corps); enveloppe.append(t); bloc.append(enveloppe);
+  bloc.append(elt('p', 'Un clic = un geste (double-clic compté une fois). Le territoire est celui que le visiteur avait choisi dans la liste ; '
+    + '« Non choisi » = aucune destination sélectionnée. Aucune donnée personnelle n’est enregistrée.', 'vide'));
+  return bloc;
+}
+
 async function charger() {
   document.getElementById('cartes').textContent = '';
   document.getElementById('contenu').textContent = '';
@@ -162,6 +245,7 @@ async function charger() {
   contenu.append(tableau('Visites par jour', compte(visites, v => jour(v.quand)).slice(0, 14), ['Jour', 'Visites']));
   contenu.append(tableau('Ce que les gens cherchent', compte(recherches, r => r.terme).slice(0, 25), ['Terme', 'Fois']));
   contenu.append(tableau('Clics vers les boutiques', compte(clics, c => (c.terme || '').split(' · ')[0]).slice(0, 25), ['Boutique', 'Clics']));
+  contenu.append(tableauClics30(await lireClics30().catch(() => null)));
   contenu.append(tableau('Vers quel territoire', compte(lignes.filter(l => l.type !== 'clic'), l => l.territoire).slice(0, 12), ['Territoire', 'Fois']));
   // Détail ligne par ligne : qui a cherché quoi, vers quel territoire (heure de la Martinique)
   const heure = q => new Date(q).toLocaleString('fr-FR', { timeZone: 'America/Martinique',
