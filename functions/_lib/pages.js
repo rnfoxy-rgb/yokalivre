@@ -88,7 +88,8 @@ function fiche(b) {
 </article>`;
 }
 
-function gabarit({ titre, description, chemin, h1, intro, corps, ariane, noindex }) {
+function gabarit({ titre, description, chemin, h1, intro, corps, ariane, noindex, pied }) {
+  const data_pied = pied;
   const canonique = SITE + chemin;
   const jsonld = {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -129,10 +130,15 @@ ${noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<link rel="c
   ${intro}
   ${corps}
 </section>
-<footer>Chaque condition de livraison affichée vient de la boutique elle-même, avec le lien de la page et la date de lecture. · <a href="/a-propos">À propos</a> · <a href="/">Rechercher un article</a></footer>
+<footer>
+  <nav class="pied-territoires" aria-label="Boutiques par territoire"><b>Boutiques qui livrent :</b> ${data_pied}</nav>
+  <div>Chaque condition de livraison affichée vient de la boutique elle-même, avec le lien de la page et la date de lecture. · <a href="/a-propos">À propos</a> · <a href="/?proposer=1">Proposer un site</a></div>
+</footer>
 </body>
 </html>`;
 }
+
+const piedTerritoires = data => data.territoires.map(t => `<a href="/${esc(t.slug)}">${esc(t.nom)}</a>`).join(' · ');
 
 function liensTerritoires(data, courant) {
   return `<nav class="autres" aria-label="Autres territoires"><h2>Autres territoires</h2><ul>${data.territoires.filter(t => t.slug !== courant)
@@ -161,7 +167,7 @@ export function pageTerritoire(data, terrSlug) {
       : `Les boutiques en ligne qui livrent ${ou} : conditions vérifiées sur les sites des marchands.`,
     chemin: '/' + terr.slug, h1: `Boutiques qui livrent ${ou}`, intro, corps,
     ariane: [['Accueil', '/'], [`Livraison ${ou}`, '/' + terr.slug]],
-    noindex: n < SEUIL_INDEX
+    noindex: n < SEUIL_INDEX, pied: piedTerritoires(data)
   });
 }
 
@@ -181,7 +187,7 @@ export function pageUnivers(data, terrSlug, univSlug) {
     description: `${n} boutiques « ${u.nom} » qui livrent ${ou}, avec la page officielle qui l'atteste et la date de vérification.`,
     chemin: `/${terr.slug}/${u.slug}`, h1: `${u.nom} : boutiques qui livrent ${ou}`, intro, corps,
     ariane: [['Accueil', '/'], [`Livraison ${ou}`, '/' + terr.slug], [u.nom, `/${terr.slug}/${u.slug}`]],
-    noindex: n < SEUIL_INDEX
+    noindex: n < SEUIL_INDEX, pied: piedTerritoires(data)
   });
 }
 

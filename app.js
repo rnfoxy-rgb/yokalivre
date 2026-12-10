@@ -968,7 +968,7 @@ categorie.onchange = afficher;
 zone.onchange = () => { memoriserDest(); majDrapeauSel(zone); afficher(); };
 origine.onchange = () => { majDrapeauSel(origine); afficher(); };
 specialisees.onchange = afficher;
-demarrer();
+demarrer().then(() => { if (ARRIVEE.get('proposer') === '1') ouvrirProposition(); });
 
 
 /* ---------------------------------------------------------------
