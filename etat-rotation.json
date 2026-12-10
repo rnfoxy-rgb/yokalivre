@@ -1,0 +1,21 @@
+{
+ "essais": {
+  "5": [
+   "Moto",
+   "Pneus",
+   "Électricité"
+  ],
+  "9": [
+   "Moto",
+   "Pneus",
+   "Santé"
+  ]
+ },
+ "passages": [],
+ "programme": {
+  "ecart_mini_jours": 5,
+  "max_passages": 4,
+  "max_requetes": 24
+ },
+ "total_requetes": 0
+}
