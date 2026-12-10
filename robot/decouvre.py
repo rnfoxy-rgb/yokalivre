@@ -246,30 +246,23 @@ INTRO_LISTE_EXCL = re.compile(
 
 
 def listes_exclusion(texte):
-    """Pays rangés une ligne par pays sous une phrase du type « nous livrons partout sauf : ».
+    """Pays rangés un par ligne sous une phrase du type « nous livrons partout sauf : ».
+    L'introduction peut être coupée en plusieurs lignes par la mise en forme (gras, liens).
     Rend {tid: extrait}."""
     trouve = {}
-    lignes = [l.strip() for l in texte.split("\n")]
+    lignes = [re.sub(r"\s+", " ", l).strip() for l in texte.split("\n")]
+    lignes = [l for l in lignes if l]              # les lignes vides n'apportent rien
     i = 0
     while i < len(lignes):
-        l = lignes[i]
-        if l and len(l) < 300 and INTRO_LISTE_EXCL.search(l):
-            j, vides = i + 1, 0
-            while j < len(lignes) and j - i < 150:
-                it = lignes[j]
-                if not it:
-                    vides += 1
-                    if vides > 3:
-                        break
-                    j += 1
-                    continue
-                if len(it) > 60:
-                    break
-                vides = 0
-                pit = plat(it)
+        intro = " ".join(lignes[max(0, i - 2):i + 1])
+        if len(lignes[i]) < 300 and INTRO_LISTE_EXCL.search(intro) and (
+                i + 1 < len(lignes) and len(lignes[i + 1]) <= 60):
+            j = i + 1
+            while j < len(lignes) and j - i <= 300 and len(lignes[j]) <= 60:
+                pit = plat(lignes[j])
                 for tid, m in MOTIFS.items():
                     if m.search(pit) and tid not in trouve:
-                        trouve[tid] = (re.sub(r"\s+", " ", l)[:150] + " … " + it)[:260]
+                        trouve[tid] = (intro[-170:] + " … " + lignes[j])[:260]
                 j += 1
             i = j
         else:

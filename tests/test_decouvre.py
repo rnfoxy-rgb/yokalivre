@@ -41,9 +41,9 @@ class Destinations(unittest.TestCase):
     def test_liste_de_pays_exclus_une_par_ligne(self):
         """Structure réelle de Barnes & Noble : « ships to all countries, except the ones listed below »."""
         corps = ("<p>International orders do not qualify for Free Shipping.</p>"
-                 "<p>Barnes &amp; Noble ships to all countries, except the ones listed below:</p>"
-                 "<p>Austria<br>Belarus<br>French Guiana<br>French Polynesia (Tahiti)<br>Guadeloupe<br>"
-                 "Martinique<br>Reunion<br>Spain</p><h3>Customs and Import Fee</h3>")
+                 "<p><strong>Barnes &amp; Noble ships to all countries, except</strong> the ones listed below:</p>"
+                 "<ul><li>Austria</li><li>Belarus</li><li>French Guiana</li><li>French Polynesia (Tahiti)</li><li>Guadeloupe</li>"
+                 "<li>Martinique</li><li>Reunion</li><li>Spain</li></ul><h3>Customs and Import Fee</h3>")
         for tid in (0, 1, 2, 3, 8):
             r = verifie({"/": page(""), "/help": page(corps)}, tid, serp="/help")
             self.assertEqual(r["destinations"][tid]["statut"], "exclu", tid)
