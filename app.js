@@ -403,8 +403,8 @@ function fiche(b, terme, territoireId, aVerifier) {
   pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
   // Elle vend ce type d'article mais le modèle ou le stock reste inconnu : on ne promet rien.
   if (aVerifier) {
-    pastille('Produit à vérifier chez le marchand', 'doute');
-    if (aVerifier.accessoire) pastille('Compatibilité à confirmer avec votre modèle', 'doute');
+    pastille('Produit à vérifier chez le marchand', 'doute long');
+    if (aVerifier.accessoire) pastille('Compatibilité à confirmer avec votre modèle', 'doute long');
   }
   if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'hors-taxe');
   if (b.sur_place || (estOutreMer(b) && b.pays === nomZone)) pastille('sur place', 'type', 'boutique-locale');
