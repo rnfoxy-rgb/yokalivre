@@ -545,3 +545,102 @@ class ZoneEtBareme(unittest.TestCase):
     def test_decisions_de_romain(self):
         self.assertEqual(d.DECISIONS[("berdoues.com", 0)], "ecarte")
         self.assertEqual(d.DECISIONS[("nabillabeauty.com", 0)], "a_verifier")
+
+
+class PassageAuto(unittest.TestCase):
+    BOUTIQUES = [{"id": 1, "nom": "Deja Connue", "url": "https://www.deja-connue.fr", "categories": ["Beauté", "Outillage"]},
+                 {"id": 2, "nom": "Autre", "url": "https://autre.fr", "categories": ["Animaux"]}]   # « Animaux » : catégorie nouvelle
+    LIVRAISONS = [{"boutique_id": 1, "territoire_id": 5, "statut": "confirme"},
+                  {"boutique_id": 2, "territoire_id": 5, "statut": "confirme"}]
+
+    def fausse_recherche(self):
+        appels = []
+        def rech(q, cle):
+            appels.append(q)
+            return [{"titre": "Nouvelle boutique", "url": "https://nouvelle-boutique.fr/x", "extrait": "vêtements"},
+                    {"titre": "Deja Connue", "url": "https://deja-connue.fr/livraison", "extrait": ""},
+                    {"titre": "Annuaire des boutiques", "url": "https://annuaire-boutiques.fr/", "extrait": ""},
+                    {"titre": "Ambigu", "url": "https://ambigu.fr/", "extrait": ""}]
+        return rech, appels
+
+    def faux_verifie(self, url_site, url_serp, tid):
+        if "nouvelle" in url_site:
+            return {"nom": "Nouvelle boutique", "texte_accueil": "vêtements", "expedition_depuis": "France",
+                    "destinations": {5: {"statut": "confirme", "preuve_url": "https://nouvelle-boutique.fr/livraison", "extrait": "Livraison à Saint-Martin", "restrictions": ["poids max 20 kg"], "alertes": []},
+                                     9: {"statut": "a_verifier", "preuve_url": "https://nouvelle-boutique.fr/livraison", "extrait": "DOM-TOM", "restrictions": [], "alertes": []}}}
+        if "annuaire" in url_site:
+            return {"nom": "Annuaire des boutiques", "texte_accueil": "", "destinations": {}}
+        return {"nom": "Ambigu", "texte_accueil": "", "destinations": {5: {"statut": "a_verifier", "preuve_url": "https://ambigu.fr/", "extrait": "livraison DOM-TOM", "restrictions": [], "alertes": []}}}
+
+    def test_rotation_couvre_les_11_territoires(self):
+        cov = d.couverture(self.BOUTIQUES, self.LIVRAISONS)
+        derniers, vus = {}, set()
+        for jour in range(6):
+            choisis = d.choisir_territoires(cov, derniers, 2)
+            self.assertEqual(len(choisis), 2)
+            vus |= set(choisis)
+            for t in choisis:
+                derniers[t] = f"2026-12-{10 + jour:02d}"
+        self.assertEqual(vus, set(d.NOMS))
+
+    def test_nouvelle_categorie_prise_en_compte(self):
+        cov = d.couverture(self.BOUTIQUES, self.LIVRAISONS)
+        cats = {"Beauté", "Outillage", "Animaux", "Nouveautés"}
+        choisis = d.secteurs_peu_fournis(cov[0], cats, 40)           # territoire sans rien : tout est candidat
+        noms = [c for c, _ in choisis]
+        self.assertIn("Nouveautés", noms)                              # inconnue du robot : cherchée sous son nom
+        self.assertEqual(dict(choisis)["Nouveautés"], "nouveautés")
+        sec5 = d.secteurs_peu_fournis(cov[5], cats, 40)
+        self.assertGreater([c for c, _ in sec5].index("Animaux"), [c for c, _ in sec5].index("Auto"))   # déjà couverte : plus loin
+
+    def test_plafond_dur_de_requetes(self):
+        rech, appels = self.fausse_recherche()
+        b = d.Budget(50)                                               # demande excessive : plafonnée à 6
+        self.assertEqual(b.maximum, 6)
+        res = d.passage_auto([5, 9, 10, 8], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b)
+        self.assertEqual(len(appels), 6)
+        self.assertEqual(res["requetes_lancees"], 6)
+        self.assertEqual(len(res["plan"]), 12)                         # 4 territoires × 3 prévus, 6 seulement lancés
+
+    def test_doublons_non_boutiques_et_preuves_ambigues(self):
+        rech, appels = self.fausse_recherche()
+        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie)
+        self.assertEqual(len(appels), 6)
+        self.assertEqual([x["hote"] for x in res["doublons"]], ["deja-connue.fr"])
+        self.assertEqual([x["hote"] for x in res["ecartes"]], ["annuaire-boutiques.fr"])
+        self.assertEqual([x["hote"] for x in res["propositions"]], ["nouvelle-boutique.fr"])
+        p = res["propositions"][0]
+        self.assertEqual(p["destinations"][5]["statut"], "confirme")
+        self.assertEqual(p["destinations"][9]["statut"], "a_verifier")   # preuve ambiguë non promue
+        self.assertEqual([x["hote"] for x in res["a_verifier"]], ["ambigu.fr"])
+        md = d.rapport_markdown(res)
+        self.assertIn("https://nouvelle-boutique.fr/livraison", md)
+        self.assertIn("poids max 20 kg", md)
+        self.assertIn("Saint-Martin", md)
+
+    def test_notification_seulement_si_propositions(self):
+        rien = {"propositions": [], "a_verifier": [], "territoires": [5], "requetes_lancees": 0, "plafond": 6}
+        self.assertFalse(d.doit_notifier(rien))
+        self.assertTrue(d.doit_notifier(rien, essai=True))
+        class S:
+            def __init__(self, code=201): self.code, self.posts = code, []
+            def post(self, url, json=None, headers=None, timeout=None):
+                self.posts.append((url, json, headers))
+                class R: pass
+                r = R(); r.status_code = self.code; r.json = lambda: {"html_url": "https://github.com/x/y/issues/1"}
+                return r
+        s = S()
+        self.assertIsNone(d.notifie(rien, "proprio/depot", "jeton", "rapport", session=s))
+        self.assertEqual(s.posts, [])
+        plein = dict(rien, propositions=[{"hote": "a"}])
+        self.assertEqual(d.notifie(plein, "proprio/depot", "jeton", "rapport", session=s), "https://github.com/x/y/issues/1")
+        self.assertIn("@proprio", s.posts[0][1]["body"])
+        self.assertIsNone(d.notifie(plein, "proprio/depot", "jeton", "rapport", session=S(500)))   # un échec ne bloque jamais
+
+    def test_arret_si_quota_ou_cle(self):
+        def rech(q, cle):
+            raise d.ErreurRecherche("quota", "Quota épuisé")
+        b = d.Budget()
+        res = d.passage_auto([5, 9], "cle", annuaire=(self.BOUTIQUES, self.LIVRAISONS), recherche=rech, verifie=self.faux_verifie, budget=b)
+        self.assertEqual(b.utilisees, 1)                                # arrêt dès la première erreur de quota
+        self.assertEqual(res["propositions"], [])

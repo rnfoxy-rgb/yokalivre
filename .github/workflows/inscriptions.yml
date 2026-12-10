@@ -17,9 +17,9 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai"]
+        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai", "decouverte_auto"]
       essai:
-        description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
+        description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal ; en mode decouverte_auto : numéros de territoires (ex. 5,9), vide = rotation"
         required: false
         default: ""
 
@@ -31,6 +31,9 @@ jobs:
   traiter:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write        # uniquement pour la notification du passage « decouverte_auto »
     steps:
       - uses: actions/checkout@v4
 
@@ -42,6 +45,7 @@ jobs:
         run: pip install --quiet -r robot/requirements.txt
 
       - name: Traiter les inscriptions
+        if: ${{ inputs.mode != 'decouverte_auto' }}
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
@@ -78,10 +82,31 @@ jobs:
             python3 demandes.py
           fi
 
+      # Passage automatique de découverte (planifié) : lecture seule, 6 requêtes SerpApi au plus, un seul rapport,
+      # notification par ticket GitHub. Pas de clé d'écriture ici : le passage ne peut rien écrire dans la base.
+      - name: Passage de découverte automatique
+        if: ${{ inputs.mode == 'decouverte_auto' }}
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ESSAI_NOTIF: "1"
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          cd robot
+          python3 decouvre.py --passage-auto "$ESSAI"
+
+      - name: Rapport du passage (à télécharger)
+        if: ${{ always() && inputs.mode == 'decouverte_auto' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-decouverte
+          path: robot/sortie/
+          if-no-files-found: ignore
+
       # Découverte de boutiques : étape indépendante. Si elle échoue (clé SerpApi absente, quota,
       # erreur), l'étape ci-dessus (formulaire « Proposer un site ») n'est pas touchée.
       - name: Découverte de boutiques (lots de l'administration)
-        if: ${{ !inputs.essai && (inputs.mode == 'decouverte' || inputs.mode == 'inscriptions' || github.event.schedule == '23 * * * *') }}
+        if: ${{ !inputs.essai && inputs.mode != 'decouverte_auto' && (inputs.mode == 'decouverte' || inputs.mode == 'inscriptions' || github.event.schedule == '23 * * * *') }}
         continue-on-error: true
         env:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

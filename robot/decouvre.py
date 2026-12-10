@@ -796,7 +796,7 @@ CLE_LECTURE = os.environ.get("DECOUVRE_CLE_LECTURE", "sb_publishable_DafJ7MQeazZ
 
 def lit_annuaire(session=requests):
     h = {"apikey": CLE_LECTURE, "Authorization": "Bearer " + CLE_LECTURE}
-    b = session.get(f"{SUPABASE_URL}/boutiques?select=id,nom,url,lien_echecs&limit=1000", headers=h, timeout=40).json()
+    b = session.get(f"{SUPABASE_URL}/boutiques?select=id,nom,url,lien_echecs,categories&limit=1000", headers=h, timeout=40).json()
     lv = session.get(f"{SUPABASE_URL}/livraisons?select=boutique_id,territoire_id,statut&limit=5000", headers=h, timeout=40).json()
     if not isinstance(b, list) or not isinstance(lv, list):
         raise RuntimeError("annuaire illisible")
@@ -1122,6 +1122,222 @@ def tableau_secteurs(lignes, notes, tid, ecartes=(), bilan=()):
     return "\n".join(out)
 
 
+# ---- Passage automatique (planifié) : rotation territoires × secteurs, plafond dur de requêtes, rapport unique ----
+# Lecture seule : rien n'est écrit dans la base. Le seul effet de bord est la notification (ticket GitHub) quand un lot
+# contient des propositions ; la mise en ligne reste soumise à la validation de Romain.
+MAX_REQUETES_PASSAGE = 6          # plafond dur d'un passage (plan gratuit SerpApi : 100 recherches / mois)
+REQUETES_PAR_TERRITOIRE = 3
+MAX_CANDIDATS_PASSAGE = 30
+SANS_SECTEUR = {"Généraliste"}
+# Terme de recherche par catégorie de l'annuaire. Une catégorie absente de cette liste (nouvelle catégorie ajoutée
+# plus tard à l'annuaire) est cherchée sous son propre nom : elle est donc prise en compte sans modifier le robot.
+TERMES_SECTEUR = {
+    "Auto": "pièces auto", "Moto": "pièces moto", "Pièces": "pièces détachées", "Pneus": "pneus",
+    "Beauté": "cosmétique parfum", "Santé": "parapharmacie", "Informatique": "informatique",
+    "Téléphonie": "téléphonie accessoires", "Électronique": "électronique", "Électricité": "matériel électrique",
+    "Électroménager": "électroménager", "Jardin": "jardin piscine", "Jouets & Enfants": "jouets puériculture",
+    "Loisirs": "loisirs créatifs", "Mobilité": "trottinette vélo électrique", "Mode & Vêtements": "vêtements",
+    "Modélisme": "modélisme", "Outillage": "outillage bricolage", "Sport": "articles de sport",
+}
+
+
+def couverture(boutiques, livraisons):
+    """{territoire: {"total": livraisons confirmées, "par": {catégorie: nombre}}} d'après l'annuaire."""
+    cats = {b["id"]: (b.get("categories") or []) for b in boutiques}
+    out = {tid: {"total": 0, "par": {}} for tid in NOMS}
+    for l in livraisons:
+        if l.get("statut") != "confirme" or l.get("territoire_id") not in out:
+            continue
+        o = out[l["territoire_id"]]
+        o["total"] += 1
+        for c in cats.get(l["boutique_id"], []):
+            o["par"][c] = o["par"].get(c, 0) + 1
+    return out
+
+
+def choisir_territoires(cov, derniers=None, nb=2):
+    """Rotation : les territoires passés le moins récemment d'abord (jamais passés = en tête), puis les moins fournis.
+    Sur 11 territoires et 2 par passage, tous sont couverts en 6 passages."""
+    derniers = derniers or {}
+    return [t for t in sorted(NOMS, key=lambda t: (derniers.get(t, ""), cov[t]["total"], t))][:nb]
+
+
+def secteurs_peu_fournis(cov_territoire, categories, nb=REQUETES_PAR_TERRITOIRE):
+    """Les nb catégories les moins fournies pour ce territoire. Les catégories de l'annuaire (y compris les nouvelles)
+    et celles du robot sont toutes candidates."""
+    noms = (set(categories) | set(TERMES_SECTEUR)) - SANS_SECTEUR
+    ordre = sorted(noms, key=lambda c: (cov_territoire["par"].get(c, 0), c))
+    return [(c, TERMES_SECTEUR.get(c) or c.lower()) for c in ordre[:nb]]
+
+
+class Budget:
+    """Plafond dur : au-delà, la requête n'est pas lancée. Une requête est comptée dès qu'elle est tentée."""
+    def __init__(self, maximum=MAX_REQUETES_PASSAGE):
+        self.maximum = min(int(maximum), MAX_REQUETES_PASSAGE)
+        self.utilisees = 0
+
+    def enveloppe(self, recherche):
+        def f(q, cle):
+            if self.utilisees >= self.maximum:
+                raise ErreurRecherche("budget", f"Plafond de {self.maximum} requêtes atteint : requête non lancée.")
+            self.utilisees += 1
+            return recherche(q, cle)
+        return f
+
+
+def compte_serpapi(cle, session=requests):
+    """Recherches restantes sur le compte (point d'accès « account » : ne consomme aucune recherche)."""
+    try:
+        r = session.get("https://serpapi.com/account", params={"api_key": cle}, timeout=30)
+        d = r.json()
+        return {"restantes": d.get("total_searches_left"), "ce_mois": d.get("this_month_usage"), "plan": d.get("searches_per_month")}
+    except Exception:
+        return None
+
+
+def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
+                 budget=None, par_territoire=REQUETES_PAR_TERRITOIRE):
+    """Un passage : pour chaque territoire, ses secteurs les moins fournis ; vérification des sites nouveaux ;
+    doublons et non-boutiques écartés ; preuves ambiguës laissées « à vérifier ». Rend un dictionnaire (le rapport)."""
+    budget = budget or Budget()
+    lance = budget.enveloppe(recherche)
+    boutiques, livraisons = annuaire if annuaire is not None else lit_annuaire()
+    cov = couverture(boutiques, livraisons)
+    categories = {c for b in boutiques for c in (b.get("categories") or [])}
+    notes, bilan, trouves, plan = [], [], {}, []
+    arret = False
+    for tid in territoires:
+        nom = NOMS[tid]["fr"][0]
+        for cat, terme in secteurs_peu_fournis(cov[tid], categories, par_territoire):
+            q = f'{terme} "{nom}" "frais de livraison"'
+            plan.append({"territoire": tid, "secteur": cat, "q": q, "couverts": cov[tid]["par"].get(cat, 0)})
+            if arret:
+                continue
+            try:
+                liste = lance(q, cle_serpapi)
+            except ErreurRecherche as e:
+                notes.append(f"{q} → {e.message}")
+                if e.genre in ("cle_absente", "quota", "budget"):
+                    arret = True
+                continue
+            nouveaux = 0
+            for x in liste:
+                h = hote(x["url"])
+                if h and not HOTES_ECARTES.search(h):
+                    if h not in trouves:
+                        trouves[h] = {"site": site_de(x["url"]), "url": x["url"], "titre": x.get("titre"), "extrait": x.get("extrait"),
+                                      "requetes": [], "territoires": set()}
+                        nouveaux += 1
+                    trouves[h]["requetes"].append(q)
+                    trouves[h]["territoires"].add(tid)
+            bilan.append({"q": q, "territoire": tid, "secteur": cat, "resultats": len(liste), "nouveaux": nouveaux})
+    connues = {hote(b["url"]): b for b in boutiques}
+    par_domaine = {domaine(h): b for h, b in connues.items()}
+    doublons = [{"hote": h, "annuaire": (connues.get(h) or par_domaine[domaine(h)])["nom"]}
+                for h in trouves if h in connues or domaine(h) in par_domaine]
+    deja = {d["hote"] for d in doublons}
+    propositions, a_verifier, sans_preuve, ecartes = [], [], [], []
+    for h, v in [x for x in trouves.items() if x[0] not in deja][:MAX_CANDIDATS_PASSAGE]:
+        tid0 = sorted(v["territoires"])[0]
+        try:
+            rap = verifie(v["site"], v["url"], tid0)
+        except Exception as e:
+            sans_preuve.append({"hote": h, "nom": "", "raison": "erreur de lecture : " + type(e).__name__})
+            continue
+        if ANNUAIRE.search(" ".join(t or "" for t in (v["titre"], rap.get("nom")))) or NON_BOUTIQUE.search(" ".join(t or "" for t in (v["titre"], rap.get("nom"), h))):
+            ecartes.append({"hote": h, "nom": rap.get("nom") or v["titre"] or ""})
+            continue
+        dest = {}
+        for tid in NOMS:
+            d = dict(rap["destinations"].get(tid) or {"statut": "aucune_preuve"})
+            decision = DECISIONS.get((h, tid))
+            if decision == "ecarte":
+                continue
+            if decision == "a_verifier" and d.get("statut") == "confirme":
+                d["statut"] = "a_verifier"
+                d["alertes"] = list(d.get("alertes") or []) + ["gardée à vérifier (décision de Romain)"]
+            if d.get("statut") in ("confirme", "a_verifier"):
+                dest[tid] = d
+        fiche = {"hote": h, "site": v["site"], "nom": rap.get("nom") or "", "requetes": v["requetes"],
+                 "secteur": secteur_de(v["titre"], v["extrait"], rap.get("nom"), (rap.get("texte_accueil") or "")[:1500]),
+                 "origine": rap.get("expedition_depuis") or "", "trouvee_pour": sorted(v["territoires"]),
+                 "destinations": {tid: {"statut": d["statut"], "preuve": propre(d.get("preuve_url")),
+                                        "extrait": (d.get("extrait") or "")[:240],
+                                        "restrictions": list(d.get("restrictions") or []), "alertes": list(d.get("alertes") or [])}
+                                  for tid, d in dest.items()}}
+        confirmees = [t for t, d in dest.items() if d["statut"] == "confirme"]
+        (propositions if confirmees else a_verifier if dest else sans_preuve).append(
+            fiche if dest else {"hote": h, "nom": rap.get("nom") or "", "raison": "aucune preuve de livraison vers un territoire"})
+    return {"territoires": list(territoires), "plan": plan, "bilan": bilan, "notes": notes, "requetes_lancees": budget.utilisees,
+            "plafond": budget.maximum, "sites_trouves": len(trouves), "doublons": doublons, "ecartes": ecartes,
+            "propositions": propositions, "a_verifier": a_verifier, "sans_preuve": sans_preuve,
+            "couverture": {tid: cov[tid]["total"] for tid in NOMS}}
+
+
+def _dest_txt(d, ids=None):
+    return ", ".join(f"{NOMS[t]['fr'][0]}" + ("" if d[t]["statut"] == "confirme" else " (à vérifier)")
+                     for t in sorted(d) if ids is None or t in ids)
+
+
+def rapport_markdown(res, avant=None, apres=None):
+    t = [NOMS[x]["fr"][0] for x in res["territoires"]]
+    out = [f"# Rapport de découverte — {' + '.join(t)} — {date.today().strftime('%d/%m/%Y')}", "",
+           "Essai planifié, lecture seule : rien n'est écrit dans la base, aucune mise en ligne sans validation.", "",
+           f"- Requêtes SerpApi lancées : **{res['requetes_lancees']}** (plafond {res['plafond']})."]
+    if avant and apres and avant.get("restantes") is not None and apres.get("restantes") is not None:
+        out.append(f"- Compte SerpApi : {avant['restantes']} recherches restantes avant, {apres['restantes']} après "
+                   f"(consommées : {avant['restantes'] - apres['restantes']}).")
+    out += [f"- Sites distincts trouvés : {res['sites_trouves']} ; déjà dans l'annuaire : {len(res['doublons'])} ; "
+            f"écartés (annuaires, réexpéditeurs…) : {len(res['ecartes'])}.",
+            f"- Propositions : **{len(res['propositions'])}** avec preuve, **{len(res['a_verifier'])}** à vérifier."] + [f"- {n}" for n in res["notes"]] + [""]
+    out.append("## Secteurs interrogés (les moins fournis de l'annuaire)")
+    for p in res["plan"]:
+        out.append(f"- {NOMS[p['territoire']]['fr'][0]} · {p['secteur']} ({p['couverts']} confirmée(s) aujourd'hui) : `{p['q']}`")
+    for titre, liste in (("Nouvelles boutiques proposées (au moins une destination confirmée)", res["propositions"]),
+                         ("Preuves ambiguës : à vérifier", res["a_verifier"])):
+        out += ["", f"## {titre}"]
+        if not liste:
+            out.append("Aucune.")
+            continue
+        out += ["| Site | Nom lu | Secteur | Livre depuis | Destinations | Lien de preuve | Restrictions |", "|---|---|---|---|---|---|---|"]
+        for f in liste:
+            preuve = next((d["preuve"] for t_, d in sorted(f["destinations"].items()) if d["statut"] == "confirme"),
+                          next(iter(f["destinations"].values()))["preuve"])
+            restr = " ; ".join(dict.fromkeys(r for d in f["destinations"].values() for r in d["restrictions"] + d["alertes"]))
+            out.append("| " + " | ".join(_cellule(x) for x in (f["hote"], f["nom"], f["secteur"], f["origine"], _dest_txt(f["destinations"]), preuve, restr)) + " |")
+    out += ["", f"## Doublons écartés (déjà dans l'annuaire) : {len(res['doublons'])}"]
+    out += [f"- {d['hote']} = {_cellule(d['annuaire'])}" for d in res["doublons"]]
+    out += ["", f"## Sans preuve ou non-boutiques : {len(res['sans_preuve']) + len(res['ecartes'])}"]
+    out += [f"- {x['hote']} — {_cellule(x.get('raison') or 'non-boutique')}" for x in res["sans_preuve"] + res["ecartes"]]
+    out += ["", "## Requêtes"] + [f"- {NOMS[b['territoire']]['fr'][0]} · {b['secteur']} : {b['resultats']} résultats, {b['nouveaux']} nouveaux sites" for b in res["bilan"]]
+    return "\n".join(out)
+
+
+def doit_notifier(res, essai=False):
+    """Notification quand le lot contient des propositions (avec preuve ou à vérifier). En essai, toujours, pour tester le canal."""
+    return bool(res["propositions"] or res["a_verifier"]) or essai
+
+
+def notifie(res, depot, jeton, rapport, session=requests, essai=False, lien_passage=""):
+    """Ouvre un ticket GitHub qui mentionne le propriétaire du dépôt : GitHub envoie la notification (e-mail / appli).
+    Rend l'URL du ticket, ou None si le lot ne contient rien (hors essai) ou en cas d'échec (jamais bloquant)."""
+    if not doit_notifier(res, essai):
+        return None
+    n, v = len(res["propositions"]), len(res["a_verifier"])
+    titre = (f"Découverte : {n} proposition(s) avec preuve, {v} à vérifier ({', '.join(NOMS[t]['fr'][0] for t in res['territoires'])})"
+             + ("" if n or v else " — aucune proposition (essai de la notification)"))
+    proprietaire = depot.split("/")[0]
+    corps = (f"@{proprietaire} un passage de découverte est terminé. Rien n'est en ligne : validation attendue.\n\n"
+             f"Requêtes SerpApi lancées : {res['requetes_lancees']}/{res['plafond']}.\n"
+             + (f"Passage : {lien_passage}\n" if lien_passage else "") + "\n" + rapport[:50000])
+    try:
+        r = session.post(f"https://api.github.com/repos/{depot}/issues", json={"title": titre, "body": corps},
+                         headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json"}, timeout=30)
+        return r.json().get("html_url") if r.status_code < 300 else None
+    except Exception:
+        return None
+
+
 def main():
     a = sys.argv[1:]
     if a[:1] == ["--verifie"] and len(a) == 4:        # essai à blanc d'un site : rien n'est écrit
@@ -1129,6 +1345,35 @@ def main():
         rap.pop("texte_accueil", None)
         rap["destinations"] = {NOMS_FR(k): v for k, v in rap["destinations"].items()}
         print(json.dumps(rap, ensure_ascii=False, indent=1))
+        return
+    if a[:1] == ["--passage-auto"]:       # passage planifié : « 5,9 » = territoires forcés ; vide = rotation. Lecture seule.
+        essai = os.environ.get("ESSAI_NOTIF", "1") == "1"
+        cle = os.environ.get("SERPAPI_KEY", "").strip()
+        avant = compte_serpapi(cle) if cle else None
+        boutiques, livraisons = lit_annuaire()
+        cov = couverture(boutiques, livraisons)
+        forces = [int(x) for x in re.findall(r"\d+", a[1] if len(a) > 1 else "") if int(x) in NOMS]
+        territoires = forces or choisir_territoires(cov)
+        res = passage_auto(territoires, cle, annuaire=(boutiques, livraisons), budget=Budget())
+        apres = compte_serpapi(cle) if cle else None
+        res["serpapi"] = {"avant": avant, "apres": apres}
+        rapport = rapport_markdown(res, avant, apres)
+        os.makedirs("sortie", exist_ok=True)
+        with open("sortie/rapport-decouverte.md", "w", encoding="utf-8") as f:
+            f.write(rapport)
+        res_json = json.loads(json.dumps(res, default=lambda o: sorted(o) if isinstance(o, set) else str(o)))
+        with open("sortie/rapport-decouverte.json", "w", encoding="utf-8") as f:
+            json.dump(res_json, f, ensure_ascii=False, indent=1)
+        print(rapport)
+        resume = os.environ.get("GITHUB_STEP_SUMMARY")
+        if resume:
+            with open(resume, "a", encoding="utf-8") as f:
+                f.write(rapport + "\n")
+        depot, jeton = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")
+        lien = (f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{depot}/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"
+                if os.environ.get("GITHUB_RUN_ID") else "")
+        url = notifie(res, depot, jeton, rapport, essai=essai, lien_passage=lien) if depot and jeton else None
+        print("\nNotification :", url or "non envoyée (rien à signaler, jeton absent ou échec)")
         return
     if a[:1] == ["--essai-secteurs"] and len(a) == 2:   # « territoire[|requêtes max] » : tous les secteurs, lecture seule
         champs = (a[1].split("|") + [""])[:2]
