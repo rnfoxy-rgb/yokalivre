@@ -408,6 +408,8 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
         rap["incidents"].append(f"accueil injoignable ({etat})")
     elif soup.title and soup.title.string:
         rap["nom"] = re.sub(r"\s+", " ", soup.title.string).strip()[:120]
+    if soup is not None:
+        rap["texte_accueil"] = re.sub(r"\s+", " ", soup.get_text(" "))[:4000]
 
     cibles = []
     if url_serp and hote(url_serp) == hote(base):
@@ -630,12 +632,69 @@ def _cellule(t):
     return re.sub(r"\s+", " ", str(t or "")).replace("|", "/").strip()
 
 
+SYNONYMES_FR = {
+    "Outillage": ["outillage", "quincaillerie", "électroportatif", "outils professionnels",
+                  "matériel de bricolage", "outillage atelier", "perceuse visseuse"],
+}
+TERMES_PREUVE_FR = ["livraison", "frais de livraison", "conditions de livraison", "expédition"]
+LOCALES_FR = {"Outillage": ['quincaillerie "{nom}" magasin', 'outillage "{nom}" boutique en ligne']}
+# Vocabulaire d'une boutique d'outillage (sert à écarter les sites qui n'en vendent pas)
+TERMES_OUTILLAGE = re.compile(
+    r"outillage|quincaillerie|[ée]lectroportatif|bricolage|\boutils?\b|perceuse|visseuse|meuleuse|tron[cç]onneuse|"
+    r"tournevis|\bscie\b|ponceuse|compresseur|\btools?\b|power tools?|hardware|werkzeug|herramientas|"
+    r"foret|mèche|cl[ée] à|\bmarteau|\bpince\b|\bétabli", re.I)
+
+
+def requetes_ciblees(tid, categorie, maximum=12):
+    """Requêtes françaises : catégorie (et synonymes) + territoire + preuve de livraison ; puis boutiques locales."""
+    nom = NOMS[tid]["fr"][0]
+    syn = SYNONYMES_FR.get(categorie) or [CATEGORIES.get(categorie, {}).get("fr") or categorie or "boutique"]
+    out = []
+    def ajoute(q):
+        if q not in out:
+            out.append(q)
+    # les 3 premières : un synonyme par terme de preuve, comme demandé
+    for k, terme in enumerate(TERMES_PREUVE_FR[:3]):
+        ajoute(f'{syn[k % len(syn)]} "{nom}" "{terme}"')
+    # locales
+    for modele in LOCALES_FR.get(categorie, []):
+        ajoute(modele.format(nom=nom))
+    # le reste : autres synonymes x autres termes
+    for t in TERMES_PREUVE_FR:
+        for sy in syn:
+            ajoute(f'{sy} "{nom}" "{t}"')
+    return [{"q": q, "langue": "fr"} for q in out[:maximum]]
+
+
+def domaine(h):
+    return ".".join((h or "").split(".")[-2:])
+
+
+def propre(u):
+    """Adresse sans paramètres de suivi (srsltid, utm...)."""
+    if not u:
+        return ""
+    p = urllib.parse.urlparse(u)
+    q = [kv for kv in urllib.parse.parse_qsl(p.query) if not re.match(r"(srsltid|utm_|gclid|fbclid)", kv[0], re.I)]
+    return urllib.parse.urlunparse(p._replace(query=urllib.parse.urlencode(q), fragment=""))
+
+
+def pertinent(categorie, *textes):
+    """Vrai si le site parle d'outillage (au moins 2 mots distincts, ou 1 dans le titre/adresse)."""
+    if categorie != "Outillage":
+        return True
+    texte = " ".join(t or "" for t in textes)
+    mots = {m.group(0).lower() for m in TERMES_OUTILLAGE.finditer(texte)}
+    return len(mots) >= 2
+
+
 def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
-              langues=("fr", "en"), max_requetes=4, max_candidats=MAX_CANDIDATS):
-    """Rend (lignes, notes). N'écrit rien nulle part."""
+              langues=("fr", "en"), max_requetes=4, max_candidats=MAX_CANDIDATS, ciblees=False):
+    """Rend (lignes, ecartes, notes). N'écrit rien nulle part."""
     notes, trouves = [], {}
-    reqs = requetes(tid, categorie, list(langues), maximum=max_requetes)
+    reqs = requetes_ciblees(tid, categorie, max_requetes) if ciblees else requetes(tid, categorie, list(langues), maximum=max_requetes)
     nb = 0
+    bilan = []
     for r in reqs:
         try:
             liste = recherche(r["q"], cle_serpapi)
@@ -645,46 +704,76 @@ def essai_lot(tid, categorie, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 break
             continue
         nb += 1
+        nouveaux = 0
         for x in liste:
             h = hote(x["url"])
             if h and not HOTES_ECARTES.search(h) and h not in trouves:
-                trouves[h] = (site_de(x["url"]), x["url"], r["q"])
+                trouves[h] = (site_de(x["url"]), x["url"], r["q"], x.get("titre"), x.get("extrait"))
+                nouveaux += 1
+        bilan.append({"q": r["q"], "resultats": len(liste), "nouveaux": nouveaux, "sites": []})
     notes.insert(0, f"{nb}/{len(reqs)} requêtes SerpApi réussies ; {len(trouves)} sites distincts trouvés.")
-    lignes = []
+    lignes, ecartes = [], []
     if not trouves:
-        return lignes, notes
+        return lignes, ecartes, notes, bilan
     boutiques, livraisons = annuaire if annuaire is not None else lit_annuaire()
     connues = {hote(b["url"]): b for b in boutiques}
+    par_domaine = {domaine(h): b for h, b in connues.items()}
     livres = {}
     for l in livraisons:
         livres.setdefault(l["boutique_id"], {})[l["territoire_id"]] = l["statut"]
-    for h, (u_site, u_serp, q) in list(trouves.items())[:max_candidats]:
+    for h, (u_site, u_serp, q, titre, extrait) in list(trouves.items())[:max_candidats]:
         try:
             rap = verifie(u_site, u_serp, tid)
         except Exception as e:
             lignes.append({"hote": h, "nom": "", "annuaire": "?", "statut": "erreur de lecture", "preuve": "",
-                           "restrictions": type(e).__name__})
+                           "restrictions": type(e).__name__, "requete": q})
+            continue
+        if not pertinent(categorie, titre, extrait, h, rap.get("nom"), rap.get("texte_accueil")):
+            ecartes.append({"hote": h, "nom": rap.get("nom") or titre or "", "requete": q})
             continue
         d = rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "restrictions": []}
-        b = connues.get(h)
+        b = connues.get(h) or par_domaine.get(domaine(h))
         if b:
             etat_base = livres.get(b["id"], {}).get(tid, "absent pour ce territoire")
             annu = f"oui : {b['nom']} (id {b['id']}, base : {etat_base})"
         else:
             annu = "NON — absente"
         lignes.append({"hote": h, "nom": rap.get("nom") or "", "annuaire": annu, "statut": d["statut"],
-                       "preuve": d.get("preuve_url") or "", "restrictions": " ; ".join(d.get("restrictions") or [])})
-    return lignes, notes
+                       "preuve": propre(d.get("preuve_url")), "restrictions": " ; ".join(d.get("restrictions") or []),
+                       "requete": q})
+    for b in bilan:
+        b["sites"] = [l["hote"] for l in lignes if l["requete"] == b["q"]]
+        b["confirmes"] = [l["hote"] for l in lignes if l["requete"] == b["q"] and l["statut"] == "confirme"]
+    return lignes, ecartes, notes, bilan
 
 
-def tableau(lignes, notes, tid, categorie):
+def temoin(url, tid, verifie=verifie_site):
+    """Contrôle du robot sur une page fournie par l'utilisateur (ne compte pas comme une découverte)."""
+    rap = verifie(site_de(url), url, tid)
+    d = rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "extrait": None, "restrictions": []}
+    return rap, d
+
+
+def tableau(lignes, notes, tid, categorie, ecartes=(), bilan=(), tem=None):
     out = [f"# Essai à blanc — {categorie or 'toutes catégories'} → {NOMS_FR(tid)}", ""]
     out += [f"- {n}" for n in notes] + [""]
-    out.append("| Site | Nom lu | Dans l'annuaire ? | Livraison (page officielle) | Lien de preuve | Restrictions |")
+    if tem:
+        rap, d = tem
+        out += ["## Témoin (page fournie, hors découverte)",
+                f"- {rap['site']} : {d['statut']} ; preuve : {propre(d.get('preuve_url'))} ; extrait : {_cellule(d.get('extrait'))[:220]} ; "
+                f"restrictions : {_cellule(' ; '.join(d.get('restrictions') or [])) or 'aucune'}", ""]
+    out.append("## Boutiques pertinentes")
+    out.append("| Site | Nom lu | Dans l'annuaire ? | Livraison Mayotte | Lien de preuve | Restrictions |")
     out.append("|---|---|---|---|---|---|")
     ordre = {"confirme": 0, "a_verifier": 1, "exclu": 2, "aucune_preuve": 3}
     for l in sorted(lignes, key=lambda x: (ordre.get(x["statut"], 4), "absente" not in x["annuaire"])):
         out.append("| " + " | ".join(_cellule(l[k]) for k in ("hote", "nom", "annuaire", "statut", "preuve", "restrictions")) + " |")
+    out += ["", f"## Écartés (ne vendent pas d'outillage) : {len(ecartes)}"]
+    out += [f"- {e['hote']} — {_cellule(e['nom'])[:70]}" for e in ecartes]
+    out += ["", "## Requêtes : sites pertinents trouvés / confirmés"]
+    for b in bilan:
+        out.append(f"- `{b['q']}` : {b['resultats']} résultats, {len(b['sites'])} pertinents, "
+                   f"{len(b.get('confirmes', []))} confirmé(s)" + (" → " + ", ".join(b['sites']) if b['sites'] else ""))
     return "\n".join(out)
 
 
@@ -692,14 +781,19 @@ def main():
     a = sys.argv[1:]
     if a[:1] == ["--verifie"] and len(a) == 4:        # essai à blanc d'un site : rien n'est écrit
         rap = verifie_site(a[1], a[2], int(a[3]))
+        rap.pop("texte_accueil", None)
         rap["destinations"] = {NOMS_FR(k): v for k, v in rap["destinations"].items()}
         print(json.dumps(rap, ensure_ascii=False, indent=1))
         return
-    if a[:1] == ["--essai-lot"] and len(a) == 2:      # « territoire|catégorie » ; rien n'est écrit
-        t, _, c = a[1].partition("|")
-        tid = int(t)
-        lignes, notes = essai_lot(tid, c.strip() or None, os.environ.get("SERPAPI_KEY", "").strip())
-        print(tableau(lignes, notes, tid, c.strip() or None))
+    if a[:1] == ["--essai-lot"] and len(a) == 2:
+        # « territoire|catégorie[|nb de requêtes ciblées en français[|page témoin]] » ; rien n'est écrit
+        champs = (a[1].split("|") + ["", "", ""])[:4]
+        tid, cat = int(champs[0]), champs[1].strip() or None
+        n = int(champs[2]) if champs[2].strip() else 0
+        lignes, ecartes, notes, bilan = essai_lot(tid, cat, os.environ.get("SERPAPI_KEY", "").strip(),
+                                                  max_requetes=n or 4, ciblees=bool(n))
+        tem = temoin(champs[3].strip(), tid) if champs[3].strip() else None
+        print(tableau(lignes, notes, tid, cat, ecartes, bilan, tem))
         return
     from demandes import Base
     cle_base = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()

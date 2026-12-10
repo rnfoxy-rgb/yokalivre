@@ -266,7 +266,7 @@ class EssaiABlanc(unittest.TestCase):
                 [{"boutique_id": 5, "territoire_id": 4, "statut": "confirme"}])
 
     def faux_verifie(self, u_site, u_serp, tid):
-        return {"site": u_site, "nom": "Nom " + d.hote(u_site), "destinations": {tid: {
+        return {"site": u_site, "nom": "Outillage et quincaillerie " + d.hote(u_site), "destinations": {tid: {
             "statut": "confirme", "preuve_url": u_site + "/livraison", "restrictions": ["colis > 30 kg exclus"]}}}
 
     def test_nouvelle_boutique_et_boutique_connue_en_tableau_sans_ecriture(self):
@@ -274,18 +274,18 @@ class EssaiABlanc(unittest.TestCase):
             return [{"titre": "a", "url": "https://www.midmanu.fr/livraison", "extrait": ""},
                     {"titre": "b", "url": "https://outils-neufs.example/livraison", "extrait": ""},
                     {"titre": "c", "url": "https://www.facebook.com/x", "extrait": ""}]
-        lignes, notes = d.essai_lot(4, "Outillage", "cle", annuaire=self.ANNUAIRE, recherche=recherche, verifie=self.faux_verifie)
+        lignes, ecartes, notes, bilan = d.essai_lot(4, "Outillage", "cle", annuaire=self.ANNUAIRE, recherche=recherche, verifie=self.faux_verifie)
         par_hote = {l["hote"]: l for l in lignes}
         self.assertEqual(set(par_hote), {"midmanu.fr", "outils-neufs.example"})     # facebook écarté
         self.assertIn("NON", par_hote["outils-neufs.example"]["annuaire"])
         self.assertIn("oui : Midmanu", par_hote["midmanu.fr"]["annuaire"])
         self.assertEqual(par_hote["outils-neufs.example"]["statut"], "confirme")
-        txt = d.tableau(lignes, notes, 4, "Outillage")
+        txt = d.tableau(lignes, notes, 4, "Outillage", ecartes, bilan)
         self.assertIn("outils-neufs.example/livraison", txt)
         self.assertIn("colis > 30 kg exclus", txt)
 
     def test_cle_absente_message_clair(self):
-        lignes, notes = d.essai_lot(4, "Outillage", "", annuaire=self.ANNUAIRE)
+        lignes, ecartes, notes, bilan = d.essai_lot(4, "Outillage", "", annuaire=self.ANNUAIRE)
         self.assertEqual(lignes, [])
         self.assertTrue(any("SERPAPI_KEY" in n for n in notes))
 
@@ -296,3 +296,30 @@ class EssaiABlanc(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class EssaiCible(unittest.TestCase):
+    def test_requetes_ciblees_francaises_mayotte(self):
+        qs = [r["q"] for r in d.requetes_ciblees(4, "Outillage", 12)]
+        self.assertEqual(qs[0], 'outillage "Mayotte" "livraison"')
+        self.assertEqual(qs[1], 'quincaillerie "Mayotte" "frais de livraison"')
+        self.assertEqual(qs[2], 'électroportatif "Mayotte" "conditions de livraison"')
+        self.assertTrue(any("magasin" in q for q in qs))          # boutiques locales
+        self.assertEqual(len(qs), 12)
+        self.assertEqual(len(set(qs)), 12)
+
+    def test_site_hors_sujet_ecarte_et_doublon_par_domaine(self):
+        annuaire = ([{"id": 9, "nom": "Midmanu", "url": "https://www.midmanu.fr", "lien_echecs": 0}], [])
+        def recherche(q, cle):
+            return [{"titre": "Golf clubs", "url": "https://golf.example/livraison", "extrait": "clubs de golf"},
+                    {"titre": "Outillage", "url": "https://boutique.midmanu.fr/livraison", "extrait": "perceuse"}]
+        def verifie(u, s, t):
+            outils = "midmanu" in u
+            return {"site": u, "nom": "Outillage perceuse quincaillerie" if outils else "Golf", "texte_accueil": "",
+                    "destinations": {t: {"statut": "confirme", "preuve_url": u + "/l?srsltid=abc&x=1", "restrictions": []}}}
+        lignes, ecartes, notes, bilan = d.essai_lot(4, "Outillage", "k", annuaire=annuaire, recherche=recherche, verifie=verifie, ciblees=True, max_requetes=1)
+        self.assertEqual([e["hote"] for e in ecartes], ["golf.example"])
+        self.assertEqual(len(lignes), 1)
+        self.assertIn("oui : Midmanu", lignes[0]["annuaire"])      # même domaine, sous-domaine différent
+        self.assertNotIn("srsltid", lignes[0]["preuve"])
+        self.assertIn("x=1", lignes[0]["preuve"])
