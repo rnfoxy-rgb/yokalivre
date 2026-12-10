@@ -239,9 +239,49 @@ def menu_probable(phrase):
     return len(devises) >= 3 or len(phrase) > 600
 
 
+INTRO_LISTE_EXCL = re.compile(
+    r"(?:except|excluding|do(?:es)? not (?:ship|deliver)|don.t ship|cannot ship|not available (?:in|for|to)|"
+    r"ne livrons? pas|sauf|hors|nicht nach|ausgenommen)[^\n]{0,120}(?:below|following|listed|:|ci-dessous|suivants?|"
+    r"suivante?s?|folgend)", re.I)
+
+
+def listes_exclusion(texte):
+    """Pays rangés une ligne par pays sous une phrase du type « nous livrons partout sauf : ».
+    Rend {tid: extrait}."""
+    trouve = {}
+    lignes = [l.strip() for l in texte.split("\n")]
+    i = 0
+    while i < len(lignes):
+        l = lignes[i]
+        if l and len(l) < 300 and INTRO_LISTE_EXCL.search(l):
+            j, vides = i + 1, 0
+            while j < len(lignes) and j - i < 150:
+                it = lignes[j]
+                if not it:
+                    vides += 1
+                    if vides > 3:
+                        break
+                    j += 1
+                    continue
+                if len(it) > 60:
+                    break
+                vides = 0
+                pit = plat(it)
+                for tid, m in MOTIFS.items():
+                    if m.search(pit) and tid not in trouve:
+                        trouve[tid] = (re.sub(r"\s+", " ", l)[:150] + " … " + it)[:260]
+                j += 1
+            i = j
+        else:
+            i += 1
+    return trouve
+
+
 def analyse_texte(texte, menu_texte, url, hote_site):
     """Rend {tid: {positifs, exclusions, vagues, menus, restrictions}} pour cette page."""
     res = {tid: {"pos": [], "excl": [], "vague": [], "menu": [], "restr": []} for tid in NOMS}
+    for tid, ex in listes_exclusion(texte).items():
+        res[tid]["excl"].append(ex)
     global_excl = []
     global_vague = []
 

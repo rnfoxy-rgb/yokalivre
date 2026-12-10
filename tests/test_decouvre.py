@@ -38,6 +38,18 @@ class Destinations(unittest.TestCase):
         self.assertEqual(x["statut"], "confirme")
         self.assertTrue(x["restrictions"])
 
+    def test_liste_de_pays_exclus_une_par_ligne(self):
+        """Structure réelle de Barnes & Noble : « ships to all countries, except the ones listed below »."""
+        corps = ("<p>International orders do not qualify for Free Shipping.</p>"
+                 "<p>Barnes &amp; Noble ships to all countries, except the ones listed below:</p>"
+                 "<p>Austria<br>Belarus<br>French Guiana<br>French Polynesia (Tahiti)<br>Guadeloupe<br>"
+                 "Martinique<br>Reunion<br>Spain</p><h3>Customs and Import Fee</h3>")
+        for tid in (0, 1, 2, 3, 8):
+            r = verifie({"/": page(""), "/help": page(corps)}, tid, serp="/help")
+            self.assertEqual(r["destinations"][tid]["statut"], "exclu", tid)
+        r = verifie({"/": page(""), "/help": page(corps)}, 4, serp="/help")   # Mayotte: pas dans la liste
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
     def test_phrase_mixte_reste_a_verifier(self):
         r = verifie({"/": page(""), "/shipping": page("<p>French Polynesia: EMS 3,200 JPY, surface mail not available.</p>")}, 8, serp="/shipping")
         self.assertEqual(r["destinations"][8]["statut"], "a_verifier")
