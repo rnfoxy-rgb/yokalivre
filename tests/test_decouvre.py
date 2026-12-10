@@ -50,6 +50,33 @@ class Destinations(unittest.TestCase):
         r = verifie({"/": page(""), "/help": page(corps)}, 4, serp="/help")   # Mayotte: pas dans la liste
         self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
 
+    def test_bloc_methodes_par_pays_type_mandarake(self):
+        corps = ("<h1>Available Shipping Methods</h1><div>Martinique</div><div>DHL: No</div><div>EMS: Available</div>"
+                 "<div>Airmail Parcel Post: No</div><div>International Air Packet: Available</div>"
+                 "<div>Mauritania</div><div>DHL: No</div><div>EMS: No</div><div>Airmail: No</div>")
+        r = verifie({"/": page(""), "/shipping_method.html": page(corps)}, 0, serp="/shipping_method.html")
+        d0 = r["destinations"][0]
+        self.assertEqual(d0["statut"], "confirme")
+        self.assertTrue(any("DHL" in x for x in d0["restrictions"]))
+
+    def test_calculateur_suivi_depuis_le_site(self):
+        """Accueil -> page méthodes -> lien calculateur -> formulaire GET -> page de la destination choisie."""
+        calc = page('<form method="get"><input type="hidden" name="lang" value="en"><select name="shipping">'
+                    '<option value="AF">AFGHANISTAN</option><option value="PF">FRENCH POLYNESIA</option></select></form>')
+        pf = page('<form method="get"><select name="shipping"><option value="PF" selected>FRENCH POLYNESIA</option></select></form>'
+                  '<table><tr><td>DHL Express</td><td>Not Available.</td></tr></table>'
+                  '<table><tr><td>International ePacket Light</td><td>100g ¥980 200g ¥1,160</td></tr></table>')
+        pages = {"/": page('<a href="/help/shipping_method.html">Check Available Shipping Methods</a>'),
+                 "/help/shipping_method.html": page('<a href="/help/ship/region.php">Shipping Calculator</a>'),
+                 "/help/ship/region.php": calc,
+                 "/help/ship/region.php?lang=en&shipping=PF": pf}
+        r = verifie(pages, 8)
+        d8 = r["destinations"][8]
+        self.assertEqual(d8["statut"], "confirme")
+        self.assertIn("980", d8["extrait"])
+        self.assertTrue(d8["preuve_url"].endswith("shipping=PF"))
+        self.assertTrue(any("Not Available" in x or "not available" in x.lower() for x in d8["restrictions"]))
+
     def test_phrase_mixte_reste_a_verifier(self):
         r = verifie({"/": page(""), "/shipping": page("<p>French Polynesia: EMS 3,200 JPY, surface mail not available.</p>")}, 8, serp="/shipping")
         self.assertEqual(r["destinations"][8]["statut"], "a_verifier")

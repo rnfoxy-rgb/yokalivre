@@ -270,11 +270,61 @@ def listes_exclusion(texte):
     return trouve
 
 
-def analyse_texte(texte, menu_texte, url, hote_site):
+METHODE_LIGNE = re.compile(r"^([A-Za-z][\w .\-/()]{1,40}):\s*(available|yes|oui|disponible|no|non|not available|n/a)\.?$", re.I)
+PRIX = re.compile(r"[¥€$£]\s?\d[\d,. ]*|\d[\d,. ]*\s?(?:円|yen|jpy|eur|usd|€)", re.I)
+
+
+def blocs_pays(texte):
+    """Pays suivi de lignes « Méthode : Available / No » (page de méthodes d'expédition par pays).
+    Rend {tid: (oui, extrait, restrictions)}."""
+    lignes = [re.sub(r"\s+", " ", l).strip() for l in texte.split("\n")]
+    lignes = [l for l in lignes if l]
+    trouve = {}
+    for i, l in enumerate(lignes):
+        if len(l) > 40 or METHODE_LIGNE.match(l):
+            continue
+        tids = [tid for tid, m in MOTIFS.items() if m.fullmatch(plat(l))]
+        if not tids:
+            continue
+        meths = []
+        for x in lignes[i + 1:i + 7]:
+            mm = METHODE_LIGNE.match(x)
+            if not mm:
+                break
+            meths.append((mm.group(1).strip(), mm.group(2).lower()))
+        if len(meths) < 2:
+            continue
+        ok = [n for n, v in meths if v in ("available", "yes", "oui", "disponible")]
+        non = [n for n, v in meths if n not in ok]
+        extrait = l + " — " + " ; ".join(f"{n} : {v}" for n, v in meths)
+        for tid in tids:
+            trouve.setdefault(tid, (bool(ok), extrait[:260], [f"{n} : non disponible" for n in non][:4]))
+    return trouve
+
+
+def tarif_selection(texte, tid):
+    """Page de calculateur dont la destination sélectionnée est `tid` et qui affiche des prix."""
+    m = PRIX.search(texte)
+    if not m:
+        return None, []
+    ligne = re.sub(r"\s+", " ", texte[max(0, m.start() - 60):m.end() + 40]).strip()
+    indispo = [re.sub(r"\s+", " ", x).strip() for x in re.findall(r"[^\n]{0,40}not available[^\n]{0,10}", texte, re.I)]
+    return ("Tarif affiché pour la destination sélectionnée : " + ligne)[:260], indispo[:3]
+
+
+def analyse_texte(texte, menu_texte, url, hote_site, selection=None):
     """Rend {tid: {positifs, exclusions, vagues, menus, restrictions}} pour cette page."""
     res = {tid: {"pos": [], "excl": [], "vague": [], "menu": [], "restr": []} for tid in NOMS}
     for tid, ex in listes_exclusion(texte).items():
         res[tid]["excl"].append(ex)
+    for tid, (oui, ex, restr) in blocs_pays(texte).items():
+        res[tid]["pos" if oui else "excl"].append(ex)
+        res[tid]["restr"] += restr
+    if selection is not None:
+        ex, indispo = tarif_selection(texte, selection)
+        if ex:
+            res[selection]["pos"].append(ex)
+            res[selection]["restr"] += indispo
     global_excl = []
     global_vague = []
 
@@ -369,6 +419,40 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
             continue
         s = BeautifulSoup(h, "html.parser")
         pages_avec.append((u, s))
+    selections = {}
+    suivis = 0
+    i = 0
+    while i < len(pages_avec) and suivis < 4:       # calculateurs de frais : suit le lien, puis choisit la destination
+        u0, s0 = pages_avec[i]
+        i += 1
+        for a in s0.find_all("a", href=True):
+            h = a["href"]
+            if re.search(r"region\.php|calculat|simulat|shipping-rates|tarifs?-livraison", h, re.I):
+                cible = urllib.parse.urljoin(u0, h.split("#")[0])
+                if hote(cible) == hote(base) and cible not in vus and suivis < 4:
+                    vus.add(cible)
+                    suivis += 1
+                    e, h2 = site.get(cible)
+                    if e == "ok" and h2:
+                        pages_avec.append((cible, BeautifulSoup(h2, "html.parser")))
+        for f in s0.find_all("form"):
+            if (f.get("method") or "get").lower() != "get":
+                continue
+            for sel in f.find_all("select"):
+                for opt in sel.find_all("option"):
+                    po = plat(opt.get_text(" "))
+                    if opt.get("value") and MOTIFS[tid_cible].fullmatch(po) and suivis < 4:
+                        champs = {x.get("name"): x.get("value", "") for x in f.find_all("input", attrs={"type": "hidden"}) if x.get("name")}
+                        champs[sel.get("name")] = opt.get("value")
+                        base_form = urllib.parse.urljoin(u0, f.get("action") or u0.split("?")[0])
+                        cible = base_form + "?" + urllib.parse.urlencode(champs)
+                        if cible not in vus:
+                            vus.add(cible)
+                            suivis += 1
+                            e, h2 = site.get(cible)
+                            if e == "ok" and h2:
+                                pages_avec.append((cible, BeautifulSoup(h2, "html.parser")))
+                                selections[cible] = tid_cible
     for u, s in pages_avec:
         menus = " ".join(o.get_text(" ") for o in s.find_all(["select", "option"]))
         for tag in s.find_all(["select", "script", "style", "noscript"]):
@@ -379,7 +463,7 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
             k = txt.index('Martinique')
             rap.setdefault('apercu', []).append(repr(txt[max(0, k - 400):k + 60]))
         rap["pages_lues"].append(u)
-        res, ge, gv = analyse_texte(txt, menus, u, rap["hote"])
+        res, ge, gv = analyse_texte(txt, menus, u, rap["hote"], selections.get(u))
         for tid, d in res.items():
             for genre, liste in d.items():
                 for ph in liste:
