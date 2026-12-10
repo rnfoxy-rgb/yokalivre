@@ -995,6 +995,7 @@ SECTEURS = [   # (nom, détecteur, terme de recherche)
     ("Livres, Jeux & Culture", r"librairie|livres?\b|jeux? vid[eé]o|musique|bande dessin|papeterie", "livres jeux vidéo"),
     ("Bijoux & Accessoires", r"bijou|montre|accessoire|maroquinerie|sac [aà] main", "bijoux accessoires"),
     ("Cadeaux & Fleurs", r"cadeau|fleur|bouquet|artisanat", "cadeaux artisanat"),
+    ("Nautique", r"nautique|bateau|voilier|plaisance|accastillage|kayak|paddle|jet.?ski|\bsurf\b|moteur hors.?bord|semi.?rigide|gilet de sauvetage", "accastillage nautique bateau"),
     ("Énergie solaire & Équipement pro", r"solaire|photovolta|panneau|onduleur|batterie|[eé]quipement professionnel|mat[eé]riel pro", "solaire équipement professionnel"),
 ]
 GENERALES_FR = ['"{nom}" "frais de livraison"', 'boutique en ligne "livraison en {nom}"',
@@ -1145,7 +1146,7 @@ TERMES_SECTEUR = {
     "Téléphonie": "téléphonie accessoires", "Électronique": "électronique", "Électricité": "matériel électrique",
     "Électroménager": "électroménager", "Jardin": "jardin piscine", "Jouets & Enfants": "jouets puériculture",
     "Loisirs": "loisirs créatifs", "Mobilité": "trottinette vélo électrique", "Mode & Vêtements": "vêtements",
-    "Modélisme": "modélisme", "Outillage": "outillage bricolage", "Sport": "articles de sport",
+    "Modélisme": "modélisme", "Nautique": "accastillage nautique bateau", "Outillage": "outillage bricolage", "Sport": "articles de sport",
 }
 
 

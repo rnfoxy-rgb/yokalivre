@@ -887,3 +887,12 @@ class ProgrammeHebdo(unittest.TestCase):
     def test_notification_seulement_avec_propositions_avec_preuve(self):
         self.assertFalse(d.doit_notifier({"propositions": [], "a_verifier": [1, 2, 3]}))
         self.assertTrue(d.doit_notifier({"propositions": [1], "a_verifier": []}))
+
+
+class CategorieNautique(unittest.TestCase):
+    def test_nautique_est_un_secteur_de_recherche_et_de_detection(self):
+        self.assertIn("Nautique", d.TERMES_SECTEUR)
+        self.assertEqual(d.secteur_de("Accastillage et équipement nautique pour voilier et bateau"), "Nautique")
+        cov = {"total": 24, "par": {c: 5 for c in d.TERMES_SECTEUR if c != "Nautique"}}
+        self.assertEqual(d.secteurs_peu_fournis(cov, set(), 3, {})[0][0], "Nautique")        # 0 boutique : cherché en premier
+        self.assertNotEqual(d.secteur_de("Pièces moto et pneus"), "Nautique")
