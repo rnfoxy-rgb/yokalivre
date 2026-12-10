@@ -59,6 +59,11 @@ class Destinations(unittest.TestCase):
         self.assertEqual(d0["statut"], "confirme")
         self.assertTrue(any("DHL" in x for x in d0["restrictions"]))
 
+    def test_bloc_methodes_balises_en_ligne(self):
+        corps = "<p>Martinique</p><p>DHL: <b>No</b></p><p>EMS: <b>Available</b></p><p>Airmail: <b>No</b></p>"
+        r = verifie({"/": page(""), "/m": page(corps)}, 0, serp="/m")
+        self.assertEqual(r["destinations"][0]["statut"], "confirme")
+
     def test_calculateur_suivi_depuis_le_site(self):
         """Accueil -> page méthodes -> lien calculateur -> formulaire GET -> page de la destination choisie."""
         calc = page('<form method="get"><input type="hidden" name="lang" value="en"><select name="shipping">'
@@ -75,7 +80,7 @@ class Destinations(unittest.TestCase):
         self.assertEqual(d8["statut"], "confirme")
         self.assertIn("980", d8["extrait"])
         self.assertTrue(d8["preuve_url"].endswith("shipping=PF"))
-        self.assertTrue(any("Not Available" in x or "not available" in x.lower() for x in d8["restrictions"]))
+        self.assertTrue(any("DHL Express" in x and "non disponible" in x for x in d8["restrictions"]))
 
     def test_phrase_mixte_reste_a_verifier(self):
         r = verifie({"/": page(""), "/shipping": page("<p>French Polynesia: EMS 3,200 JPY, surface mail not available.</p>")}, 8, serp="/shipping")

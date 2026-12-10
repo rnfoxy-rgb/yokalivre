@@ -279,6 +279,15 @@ def blocs_pays(texte):
     Rend {tid: (oui, extrait, restrictions)}."""
     lignes = [re.sub(r"\s+", " ", l).strip() for l in texte.split("\n")]
     lignes = [l for l in lignes if l]
+    fusion, k = [], 0
+    while k < len(lignes):           # « DHL: » puis « No » sur deux lignes (balise en ligne) : on recolle
+        if lignes[k].endswith(":") and k + 1 < len(lignes) and len(lignes[k + 1]) < 20:
+            fusion.append(lignes[k] + " " + lignes[k + 1])
+            k += 2
+        else:
+            fusion.append(lignes[k])
+            k += 1
+    lignes = fusion
     trouve = {}
     for i, l in enumerate(lignes):
         if len(l) > 40 or METHODE_LIGNE.match(l):
@@ -308,7 +317,14 @@ def tarif_selection(texte, tid):
     if not m:
         return None, []
     ligne = re.sub(r"\s+", " ", texte[max(0, m.start() - 60):m.end() + 40]).strip()
-    indispo = [re.sub(r"\s+", " ", x).strip() for x in re.findall(r"[^\n]{0,40}not available[^\n]{0,10}", texte, re.I)]
+    lignes = [re.sub(r"\s+", " ", x).strip() for x in texte.split("\n")]
+    lignes = [x for x in lignes if x]
+    indispo = []
+    for i, x in enumerate(lignes):
+        if re.match(r"not available\.?$", x, re.I) and i > 0:
+            indispo.append(lignes[i - 1][:40] + " : non disponible")
+        elif re.search(r"not available", x, re.I) and len(x) < 80:
+            indispo.append(x)
     return ("Tarif affiché pour la destination sélectionnée : " + ligne)[:260], indispo[:3]
 
 
