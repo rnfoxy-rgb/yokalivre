@@ -1,60 +1,59 @@
 -- Chargement des six fiches Martinique (10/12/2026) — À LANCER SEULEMENT APRÈS LE « EXÉCUTE » DE ROMAIN, dans l'éditeur SQL Supabase.
--- PRÉREQUIS : migrations/2026-12-10-corrections-lot1.sql lancée avant (colonnes livraisons.note / preuve_url) — sinon l'étape 2 échoue et RIEN n'est écrit (une seule transaction).
--- Jamais d'écrasement : une boutique déjà présente (même adresse) n'est pas touchée, une ligne de livraison déjà présente non plus.
--- Contrôle préalable (à lancer seul) : SELECT data_type FROM information_schema.columns WHERE table_name='boutiques' AND column_name='categories';  -- attendu : ARRAY
+-- Aucun changement de structure : seulement les colonnes qui existent déjà (boutiques.* et livraisons.boutique_id/territoire_id/statut).
+-- Ne touche à aucune fiche existante ; une adresse déjà présente n'est pas réinsérée. Une seule transaction : tout ou rien.
 BEGIN;
 
--- 1) Six boutiques (ids attribués par la base) — attendu : 6 lignes
-INSERT INTO boutiques (nom, url, pays, type, categories, mots_cles, source, verifie_le, delai, frais, gratuit_des, transporteur, taxes, hors_tva, exclu, sur_place)
-SELECT v.nom, v.url, v.pays, v.type, v.categories, v.mots_cles, v.source, v.verifie_le::date, v.delai, v.frais, v.gratuit_des, v.transporteur, v.taxes, v.hors_tva, v.exclu, v.sur_place FROM (VALUES
-  ('Beauty Distribution', 'https://www.beautydistribution.fr', 'France', 'spécialisée', ARRAY['Beauté']::text[], 'onglerie ongles gel uv led vernis semi-permanent maquillage nail art capsules kits professionnels', 'https://www.beautydistribution.fr/pages/livraison', '2026-12-10', '5 à 22 jours ouvrables après 1 à 2 jours de préparation (indicatif)', 'Zone 1 dès 16 € · Zone 2 dès 23,50 € (selon poids et service)', '59 € d’achat, après réductions, selon les conditions du panier', NULL, 'TVA à l’importation et octroi de mer possibles à l’arrivée, selon le colis', false, false, false),
-  ('1001 Senteurs', 'https://www.1001senteurs972.com', 'Martinique', 'spécialisée', ARRAY['Beauté']::text[], 'savons savon de soin parfum brumes baumes gels douche chantilly atelier bon cadeau fabriqué en martinique', 'https://www.1001senteurs972.com/exp%C3%A9dition-douanes', '2026-12-10', NULL, '12 € (colis de moins de 2 kg) · 15 € (de 2 à 5 kg)', NULL, NULL, 'TVA 8,5 % + octroi de mer (OM et OMR) en Martinique', false, false, true),
-  ('Mr.Bricolage Martinique', 'https://mrbricolage-martinique.fr', 'Martinique', 'grande enseigne', ARRAY['Outillage', 'Jardin']::text[], 'bricolage décoration jardin aménagement outillage quincaillerie', 'https://mrbricolage-martinique.fr/conditions-generales-de-vente/', '2026-12-10', NULL, 'Payants, selon la zone de livraison (affichés avant validation de la commande)', NULL, NULL, NULL, false, false, true),
-  ('Phone Express', 'https://phonexpress972.com', 'Martinique', 'spécialisée', ARRAY['Téléphonie', 'Informatique']::text[], 'téléphones reconditionnés neufs coques accessoires réparation iphone samsung tablettes macbook apple watch', 'https://phonexpress972.com/conditions-generales-de-vente/', '2026-12-10', '24 à 48 h ouvrées après préparation', '9 € pour un envoi à domicile en Martinique', NULL, 'Colissimo', NULL, false, false, true),
-  ('Pièces Auto Services', 'https://www.pieces-auto-services.com', 'Allemagne', 'spécialisée', ARRAY['Auto']::text[], 'pièces carrosserie auto neuves pare-chocs ailes capots portières optiques', 'https://www.pieces-auto-services.com/content/1-livraison', '2026-12-10', NULL, 'Calculés selon le poids et le volume, affichés au panier', NULL, 'Colissimo vers l’Outre-Mer', 'Droits de douane, octroi de mer ou taxes locales possibles à la réception, à la charge du destinataire', false, false, false),
-  ('AM-Cosmétiques', 'https://www.am-cosmetiques.com', 'France', 'spécialisée', ARRAY['Beauté']::text[], 'maquillage petit prix bain douche savon soins parfums bougies encens diffuseurs coffrets bijoux perles', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html', '2026-12-10', '5 à 30 jours par voie postale, hors préparation (jusqu’à 60 jours en Polynésie française)', 'Selon le poids du colis', NULL, NULL, NULL, false, false, false)
-) AS v(nom, url, pays, type, categories, mots_cles, source, verifie_le, delai, frais, gratuit_des, transporteur, taxes, hors_tva, exclu, sur_place)
+-- 1) Six boutiques (identifiants attribués par la base) — attendu : 6 lignes
+INSERT INTO boutiques (nom, url, pays, type, categories, mots_cles, source, verifie_le, delai, frais, gratuit_des, transporteur, taxes, avertissement, hors_tva, exclu, sur_place)
+SELECT v.* FROM (VALUES
+  ('Beauty Distribution', 'https://www.beautydistribution.fr', 'France', 'spécialisée', ARRAY['Beauté']::text[], 'onglerie ongles gel uv led vernis semi-permanent maquillage nail art capsules kits professionnels', 'https://www.beautydistribution.fr/pages/livraison', DATE '2026-12-10', '5 à 22 jours ouvrables après 1 à 2 jours de préparation (indicatif)', 'Zone 1 (Antilles, Guyane, Réunion, Mayotte, Saint-Martin, Saint-Barthélemy, Saint-Pierre-et-Miquelon) dès 16 € · Zone 2 (Polynésie française, Nouvelle-Calédonie, Wallis-et-Futuna) dès 23,50 €, selon le poids et le service', '59 € d’achat, après réductions, selon les services et conditions de livraison affichés au panier', NULL, 'Droits, taxes locales ou frais de dédouanement possibles à l’arrivée (octroi de mer inclus), non pris en charge', NULL, false, false, false),
+  ('1001 Senteurs', 'https://www.1001senteurs972.com', 'Martinique', 'spécialisée', ARRAY['Beauté']::text[], 'savons savon de soin parfum brumes baumes gels douche chantilly atelier bon cadeau fabriqué en martinique', 'https://www.1001senteurs972.com/exp%C3%A9dition-douanes', DATE '2026-12-10', NULL, 'Selon le poids : moins de 2 kg, 12 € · de 2 à 5 kg, 15 €', NULL, NULL, 'TVA 8,5 % + octroi de mer (OM et OMR) en Martinique', NULL, false, false, true),
+  ('Mr.Bricolage Martinique', 'https://mrbricolage-martinique.fr', 'Martinique', 'grande enseigne', ARRAY['Outillage', 'Jardin']::text[], 'bricolage décoration jardin aménagement outillage quincaillerie', 'https://mrbricolage-martinique.fr/conditions-generales-de-vente/', DATE '2026-12-10', NULL, 'Payants, selon la zone de livraison (affichés avant validation de la commande)', NULL, NULL, NULL, 'Livraison réservée à la Martinique. Dépose en bas de l’immeuble ou à l’entrée de la maison ; accès possible pour un camion exigé.', false, false, true),
+  ('Phone Express', 'https://phonexpress972.com', 'Martinique', 'spécialisée', ARRAY['Téléphonie', 'Informatique']::text[], 'téléphones reconditionnés neufs coques accessoires réparation iphone samsung tablettes macbook apple watch', 'https://phonexpress972.com/conditions-generales-de-vente/', DATE '2026-12-10', '24 à 48 h ouvrées après préparation', '9 € pour un envoi à domicile en Martinique', NULL, 'Colissimo', NULL, 'Livraison à une adresse de résidence en Martinique uniquement : pas de livraison à un hôtel, un camping ou une boîte postale.', false, false, true),
+  ('Pièces Auto Services', 'https://www.pieces-auto-services.com', 'Allemagne', 'spécialisée', ARRAY['Auto']::text[], 'pièces carrosserie auto neuves pare-chocs ailes capots portières optiques', 'https://www.pieces-auto-services.com/content/1-livraison', DATE '2026-12-10', NULL, 'Calculés selon le poids et le volume, affichés au panier', NULL, 'Colissimo vers l’Outre-Mer', 'Droits de douane, octroi de mer ou taxes locales possibles à la réception, à la charge du destinataire', 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer.', false, false, false),
+  ('AM-Cosmétiques', 'https://www.am-cosmetiques.com', 'France', 'spécialisée', ARRAY['Beauté']::text[], 'maquillage petit prix bain douche savon soins parfums bougies encens diffuseurs coffrets bijoux perles', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html', DATE '2026-12-10', '5 à 30 jours par voie postale, hors préparation (jusqu’à 60 jours en Polynésie française)', 'Selon le poids du colis', NULL, NULL, NULL, 'Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', false, false, false)
+) AS v(nom, url, pays, type, categories, mots_cles, source, verifie_le, delai, frais, gratuit_des, transporteur, taxes, avertissement, hors_tva, exclu, sur_place)
  WHERE NOT EXISTS (SELECT 1 FROM boutiques b WHERE b.url = v.url);
 
--- 2) Lignes de livraison confirmées (retrouvent la boutique par son adresse) — attendu : 30 lignes
-INSERT INTO livraisons (boutique_id, territoire_id, statut, note, preuve_url)
-SELECT b.id, v.t, 'confirme', v.n, v.u
+-- 2) Livraisons confirmées (retrouvent la boutique par son adresse) — attendu : 30 lignes
+INSERT INTO livraisons (boutique_id, territoire_id, statut)
+SELECT b.id, v.t, 'confirme'
   FROM (VALUES
-  ('https://www.beautydistribution.fr', 0, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 1, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 2, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 3, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 4, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 5, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 6, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 7, 'Zone 1 : livraison dès 16 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 8, 'Zone 2 : livraison dès 23,50 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 9, 'Zone 2 : livraison dès 23,50 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.beautydistribution.fr', 10, 'Zone 2 : livraison dès 23,50 € selon le poids et le service. Offerte dès 59 € d’achat après réductions, selon les services et conditions de livraison affichés au panier. Taxes locales ou frais de dédouanement possibles à l’arrivée.', 'https://www.beautydistribution.fr/pages/livraison'),
-  ('https://www.1001senteurs972.com', 0, 'Tarif de livraison en Martinique selon le poids : moins de 2 kg, 12 € ; de 2 à 5 kg, 15 €.', 'https://www.1001senteurs972.com/exp%C3%A9dition-douanes'),
-  ('https://mrbricolage-martinique.fr', 0, 'Livraison réservée à la Martinique. Le livreur dépose en bas de l’immeuble ou à l’entrée de la maison ; l’accès doit être possible pour un camion.', 'https://mrbricolage-martinique.fr/conditions-generales-de-vente/'),
-  ('https://phonexpress972.com', 0, 'Livraison à une adresse de résidence en Martinique ; pas de livraison à un hôtel, un camping ou une boîte postale.', 'https://phonexpress972.com/conditions-generales-de-vente/'),
-  ('https://www.pieces-auto-services.com', 0, 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer. Stock expédié depuis l’entrepôt partenaire en Allemagne.', 'https://www.pieces-auto-services.com/content/1-livraison'),
-  ('https://www.pieces-auto-services.com', 1, 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer. Stock expédié depuis l’entrepôt partenaire en Allemagne.', 'https://www.pieces-auto-services.com/content/1-livraison'),
-  ('https://www.pieces-auto-services.com', 2, 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer. Stock expédié depuis l’entrepôt partenaire en Allemagne.', 'https://www.pieces-auto-services.com/content/1-livraison'),
-  ('https://www.pieces-auto-services.com', 3, 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer. Stock expédié depuis l’entrepôt partenaire en Allemagne.', 'https://www.pieces-auto-services.com/content/1-livraison'),
-  ('https://www.pieces-auto-services.com', 4, 'Capots, portières et pare-brise ne sont pas expédiés en Outre-Mer. Stock expédié depuis l’entrepôt partenaire en Allemagne.', 'https://www.pieces-auto-services.com/content/1-livraison'),
-  ('https://www.am-cosmetiques.com', 0, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 1, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 2, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 3, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 4, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 5, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 6, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 7, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 8, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg. En Polynésie française, la livraison peut aller jusqu’à 60 jours.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 9, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html'),
-  ('https://www.am-cosmetiques.com', 10, 'Expédition postale, frais calculés selon le poids du colis. Livraison gratuite réservée à la métropole, la Belgique et le Luxembourg.', 'https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html')
-) AS v(site, t, n, u)
+  ('https://www.beautydistribution.fr', 0),
+  ('https://www.beautydistribution.fr', 1),
+  ('https://www.beautydistribution.fr', 2),
+  ('https://www.beautydistribution.fr', 3),
+  ('https://www.beautydistribution.fr', 4),
+  ('https://www.beautydistribution.fr', 5),
+  ('https://www.beautydistribution.fr', 6),
+  ('https://www.beautydistribution.fr', 7),
+  ('https://www.beautydistribution.fr', 8),
+  ('https://www.beautydistribution.fr', 9),
+  ('https://www.beautydistribution.fr', 10),
+  ('https://www.1001senteurs972.com', 0),
+  ('https://mrbricolage-martinique.fr', 0),
+  ('https://phonexpress972.com', 0),
+  ('https://www.pieces-auto-services.com', 0),
+  ('https://www.pieces-auto-services.com', 1),
+  ('https://www.pieces-auto-services.com', 2),
+  ('https://www.pieces-auto-services.com', 3),
+  ('https://www.pieces-auto-services.com', 4),
+  ('https://www.am-cosmetiques.com', 0),
+  ('https://www.am-cosmetiques.com', 1),
+  ('https://www.am-cosmetiques.com', 2),
+  ('https://www.am-cosmetiques.com', 3),
+  ('https://www.am-cosmetiques.com', 4),
+  ('https://www.am-cosmetiques.com', 5),
+  ('https://www.am-cosmetiques.com', 6),
+  ('https://www.am-cosmetiques.com', 7),
+  ('https://www.am-cosmetiques.com', 8),
+  ('https://www.am-cosmetiques.com', 9),
+  ('https://www.am-cosmetiques.com', 10)
+) AS v(site, t)
   JOIN boutiques b ON b.url = v.site
  WHERE NOT EXISTS (SELECT 1 FROM livraisons l WHERE l.boutique_id = b.id AND l.territoire_id = v.t);
 
--- Contrôle : 6 boutiques, 30 lignes
+-- Contrôle : 6 boutiques, 30 lignes au total
 SELECT b.nom, count(l.*) AS lignes FROM boutiques b LEFT JOIN livraisons l ON l.boutique_id = b.id
  WHERE b.url IN ('https://www.beautydistribution.fr', 'https://www.1001senteurs972.com', 'https://mrbricolage-martinique.fr', 'https://phonexpress972.com', 'https://www.pieces-auto-services.com', 'https://www.am-cosmetiques.com') GROUP BY b.nom ORDER BY b.nom;
 
