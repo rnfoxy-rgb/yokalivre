@@ -89,8 +89,22 @@ function corrige(mot) {
   return meilleur;
 }
 
-function pertinence(b, terme) {
+/* Mots tapés, nettoyés et corrigés. Un mot d'accessoire (« batterie », « chargeur », « coque »…)
+   suivi d'un appareil connu (« batterie perceuse ») ne choisit pas l'univers : c'est l'appareil
+   qui le fait. Sinon « batterie perceuse » remonterait tous les sites auto et moto. */
+const ACCESSOIRES = new Set(['batterie', 'batteries', 'chargeur', 'chargeurs', 'pile', 'piles', 'accu', 'accus',
+  'housse', 'housses', 'coque', 'coques', 'etui', 'etuis', 'cable', 'cables', 'adaptateur', 'adaptateurs']);
+function termes(terme) {
   const mots = expressions(propre(terme)).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
+  const appareils = mots.filter(m => !ACCESSOIRES.has(m));
+  if (appareils.length && appareils.length < mots.length && univers(appareils).size) {
+    return { mots, cles: appareils, cats: univers(appareils), accessoire: true };
+  }
+  return { mots, cles: mots, cats: univers(mots), accessoire: false };
+}
+
+function pertinence(b, terme) {
+  const { mots, cats } = termes(terme);
   if (!mots.length) return 1;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
@@ -99,7 +113,6 @@ function pertinence(b, terme) {
     const formes = synonyms[mot] || [mot];
     if (formes.some(f => { const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g); })) direct++;
   }
-  const cats = univers(mots);
   for (const [u, permis] of Object.entries(EXCLUSIF)) if (cats.has(u)) {
     if (!(b.categories || []).some(c => permis.includes(c))) return 0;
     for (const k of [...cats.keys()]) if (!permis.includes(k)) cats.delete(k);
@@ -126,22 +139,21 @@ function pertinence(b, terme) {
 // la boutique n'a pas cet univers et son catalogue ne cite pas le mot.
 // Elle n'est pas affichée du tout (Fnac pour « short »).
 function horsSujet(b, terme) {
-  const mots = expressions(propre(terme)).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
+  const { mots, cles, cats } = termes(terme);
   if (!mots.length) return false;
   // Les vraies places de marché (Amazon, eBay) vendent de tout
   if (/\bmarketplace\b/.test(propre(b.mots_cles || ''))) return false;
-  const cats = univers(mots);
   if (!cats.size || (b.categories || []).some(c => cats.has(c))) return false;
   const corpus = propre(b.nom + ' ' + (b.mots_cles || ''));
   const dico = new Set(corpus.split(' '));
   const cite = mot => (synonyms[mot] || [mot]).some(f => {
     const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g);
   });
-  return !mots.some(cite);
+  return !cles.some(cite);
 }
 
 function catalogueDoute(b, terme) {
-  const mots = expressions(propre(terme)).split(' ').filter(x => (x.length > 2 || COURTS.has(x)) && !STOP.has(x)).map(corrige);
+  const { mots, cles, cats } = termes(terme);
   if (!mots.length) return false;
   if (propre(b.mots_cles || '').split(' ').filter(Boolean).length < 5) return false;
   const corpus = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
@@ -149,11 +161,10 @@ function catalogueDoute(b, terme) {
   const trouve = mot => (synonyms[mot] || [mot]).some(f => {
     const g = propre(f); return g.includes(' ') ? corpus.includes(g) : dico.has(g);
   });
-  if (!mots.some(trouve)) return true;
+  if (!cles.some(trouve)) return true;
   // Un seul mot en commun et un univers sans rapport : « batterie start stop »
   // ne doit pas mettre une boutique de drones (batteries LiPo) devant les sites auto.
-  const cats = univers(mots);
-  if (cats.size && !mots.every(trouve) && !(b.categories || []).some(c => cats.has(c))) return true;
+  if (cats.size && !cles.every(trouve) && !(b.categories || []).some(c => cats.has(c))) return true;
   return false;
 }
 
@@ -360,7 +371,7 @@ function ouvrirAvis(b) {
 const ILES_VOISINES = ['Sint Maarten', 'Sainte-Lucie', 'Dominique', 'Antigua-et-Barbuda', 'Barbade', 'Curaçao', 'Aruba', 'Trinité-et-Tobago'];
 const estOutreMer = b => !!b.pays && (TERRITOIRES.some(t => t.nom === b.pays) || ILES_VOISINES.includes(b.pays));
 
-function fiche(b, terme, territoireId) {
+function fiche(b, terme, territoireId, aVerifier) {
   const st = statutVers(b, territoireId);
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
   const art = elt('article');
@@ -389,6 +400,11 @@ function fiche(b, terme, territoireId) {
   else if (st === 'exclu') pastille('Ne livre pas ' + avecArticle(nomZone), 'non', 'ne-livre-pas');
   else pastille('À vérifier', 'doute', 'livraison-declaree');
   pastille(b.type === 'spécialisée' ? 'spécialisée' : 'grande enseigne', 'type');
+  // Elle vend ce type d'article mais le modèle ou le stock reste inconnu : on ne promet rien.
+  if (aVerifier) {
+    pastille('Produit à vérifier chez le marchand', 'doute long');
+    if (aVerifier.accessoire) pastille('Compatibilité à confirmer avec votre modèle', 'doute long');
+  }
   if (b.hors_tva) pastille('facturé hors TVA', 'eco', 'hors-taxe');
   if (b.sur_place || (estOutreMer(b) && b.pays === nomZone)) pastille('sur place', 'type', 'boutique-locale');
   else if (estOutreMer(b) && st !== 'exclu') pastille('expédie depuis ' + (ILES_VOISINES.includes(b.pays) ? b.pays : avecArticle(b.pays)), 'eco', 'boutique-locale');
@@ -745,9 +761,9 @@ function afficher() {
   for (const x of liste) {
     if (x.doute && !sepose && !nonLivre(x)) {
       sepose = true;
-      resultats.append(elt('p', 'Pas sûr qu’elles aient cet article : leur catalogue ne le cite pas. À vérifier sur leur site.', 'compte'));
+      resultats.append(elt('p', 'Elles vendent ce type d’article, mais leur catalogue ne cite pas ce produit précis. À vérifier chez le marchand.', 'compte'));
     }
-    resultats.append(fiche(x.b, terme, territoireId));
+    resultats.append(fiche(x.b, terme, territoireId, x.doute ? termes(terme) : null));
   }
   resultats.append(encartPub());
   tracerRoutes();
