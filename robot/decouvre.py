@@ -234,7 +234,7 @@ LIVRE = re.compile(
     r"\blivr|\bexpedi|\benvoi (?:d.un |de la |des |du |de votre |de vos )?(?:colis|commandes?|produits?|articles?|marchandises?)|\benvoy\w+ (?:vos |votre |les |la |le |l.)?(?:colis|commandes?|produits?|articles?|marchandises?)|\bship|\bdeliver|\bversand|\bliefer|\benvio|\bspedi|\bverzend|\bentrega|送料|配送|"
     r"\bcolis\b|\bpostage", re.I)
 # Montant ou transporteur : une phrase de tarif postal compte aussi (« EMS 3 200 JPY »).
-TARIF_POSTAL = re.compile(r"\bems\b|frais de port|\bport (?:offert|gratuit)|\d\s?(?:€|eur|usd|jpy|gbp|cad|aud|chf|xpf|\$|£|¥|円)", re.I)
+TARIF_POSTAL = re.compile(r"\bems\b|frais de port|\bport (?:offert|gratuit)", re.I)
 ZONES_LOCALES = re.compile(r"grande.?terre|petite.?terre|toute l.?ile|sur l.?ile|chantier|mamoudzou|a domicile|sur place", re.I)
 TLD_TERRITOIRE = {0: "mq", 1: "gp", 2: "gf", 3: "re", 4: "yt", 7: "pm", 8: "pf", 9: "nc", 10: "wf"}
 MONDIAL = re.compile(
@@ -380,13 +380,9 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
             elif "?" in brut:                          # question de FAQ : pas une promesse de la boutique
                 res[tid]["vague"].append(brut[:260])
             elif livraison_pres_du_territoire(pn, tid) and not nom_propre_territoire(brut, tid):
-                if GENERIQUE.search(pn) and local != tid:     # « livre principalement…, notamment… » : formule générale
-                    res[tid]["vague"].append(brut[:260])
-                    res[tid]["restr"].append("formulation générale (« principalement », « notamment ») : à vérifier sur la boutique")
-                else:
-                    res[tid]["pos"].append(brut[:260])
-                    if local == tid:
-                        res[tid]["restr"] += restrictions_locales(p)
+                res[tid]["pos"].append(brut[:260])
+                if local == tid:
+                    res[tid]["restr"] += restrictions_locales(p)
             elif CONTEXTE.search(p):                   # « délai », « frais », « prix » seuls : pas assez
                 res[tid]["vague"].append(brut[:260])
             else:
@@ -409,10 +405,13 @@ def analyse_texte(texte, menu_texte, url, hote_site, selection=None, local=None)
     for tid, m in MOTIFS.items():
         if m.search(pm):
             res[tid]["menu"].append("territoire présent dans un menu déroulant de pays")
+    for d_ in res.values():                      # la phrase qui parle de « la livraison » passe avant celle qui la cite en passant
+        d_["pos"].sort(key=lambda x: 0 if DEBUT_LIVRAISON.search(x) else 1)
     return res, global_excl, global_vague
 
 
-DISTANCE_LIVRAISON = 150
+DEBUT_LIVRAISON = re.compile(r"^\W*(?:les |la |nos |toutes? les )?(?:livraisons?|exp[eé]ditions?|nous livrons|we (?:ship|deliver)|delivery|shipping)\b", re.I)
+DISTANCE_LIVRAISON = 220
 GENERIQUE = re.compile(r"principalement|g[eé]n[eé]ralement|habituellement|le plus souvent|en r[eè]gle g[eé]n[eé]rale|notamment|mainly|usually|generally", re.I)
 
 

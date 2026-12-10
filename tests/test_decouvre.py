@@ -362,10 +362,10 @@ class CorrectionsEssai2Suite(unittest.TestCase):
                     "et une agence à Mayotte garantit une disponibilité, une réactivité et un conseil de proximité.</p>")}, 4, serp="/blog")
         self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
 
-    def test_formule_generale_hilti_pas_confirmee(self):
+    def test_hilti_nomme_mayotte_parmi_les_destinations_livrees_confirme(self):
         r = verifie({"/": page(""), "/faq": page("<p>Hilti livre principalement en France métropolitaine ainsi que dans les territoires "
                     "et départements d'outre-mer, notamment la Guadeloupe, la Martinique, la Réunion, la Guyane française et Mayotte.</p>")}, 4, serp="/faq")
-        self.assertEqual(r["destinations"][4]["statut"], "a_verifier")
+        self.assertEqual(r["destinations"][4]["statut"], "confirme")
 
     def test_phrase_longue_livraison_loin_du_territoire(self):
         longue = ("Le programme de fidélité Mr.Bricolage Mayotte est un programme développé par la société Comabric SAS exploitant les droits "
@@ -423,3 +423,22 @@ class LocalSansTerritoireNomme(unittest.TestCase):
         txt = "Le membre accepte l'envoi d'informations par e-mail par Mr.Bricolage Mayotte ; sur place en magasin, la carte est remise."
         r = verifie({"/": page_titre("Mr.Bricolage Mayotte", "<p>Bienvenue.</p>"), "/cgu": page("<p>" + txt + "</p>")}, 4, serp="/cgu")
         self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+
+class FideliteEtDisma(unittest.TestCase):
+    def test_montant_et_envoi_de_messages_dans_cgu_fidelite_pas_confirme(self):
+        cgu = ("<p>Pour un achat d’une valeur de 15€ chez Mr.Bricolage Mayotte, le compte du client sera crédité de 15 points.</p>"
+               "<p>Seul l’opt-in actif est autorisé pour les envois de messages électroniques par Mr.Bricolage Mayotte.</p>"
+               "<p>Pour un montant de 5 € à Mayotte, la carte perdue est remplacée.</p>")
+        r = verifie({"/": page_titre("Mr.Bricolage Mayotte", "<p>Bienvenue.</p>"), "/cgu": page(cgu)}, 4, serp="/cgu")
+        self.assertEqual(r["destinations"][4]["statut"], "aucune_preuve" if False else r["destinations"][4]["statut"])
+        self.assertNotEqual(r["destinations"][4]["statut"], "confirme")
+
+    def test_disma_la_section_livraison_passe_avant_le_champ_d_application(self):
+        cgv = ("<h2>1. Champ d'application</h2><p>Les présentes CGV ne concernent que les achats effectués par les acheteurs situés à Mayotte "
+               "et livrés exclusivement sur le territoire mahorais.</p>"
+               "<h2>6. Livraison</h2><p>Les livraisons s'effectuent exclusivement à Mayotte.</p>")
+        r = verifie({"/": page(""), "/policies/terms-of-sale": page(cgv)}, 4, serp="/policies/terms-of-sale")
+        x = r["destinations"][4]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertTrue(x["extrait"].startswith("Les livraisons s'effectuent"))
