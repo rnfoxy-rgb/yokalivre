@@ -18,3 +18,4 @@
 .page-texte a.primaire:hover{background:var(--bouton-survol)}
 .page-texte ul.points{padding-left:20px;line-height:1.6;max-width:70ch}
 .pied-territoires{margin-bottom:10px;line-height:1.9}
+.presentation{max-width:70ch;margin:26px auto 0;color:var(--texte-doux);font-size:.9rem;line-height:1.55;text-align:center}
