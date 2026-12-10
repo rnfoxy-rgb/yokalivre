@@ -1292,11 +1292,23 @@ GRATUITE = re.compile(r"gratuit|offert|free (?:shipping|delivery)")
 EXCEPTION = re.compile(r"ne s.applique pas|n.est pas (?:applicable|valable|propos)|sauf|except|\bhors\b|exclu|not (?:apply|valid|available)|ne concerne pas")
 
 
+def position_phrase(page_plat, phrase_plat):
+    """Indice de la phrase dans la page, en ignorant espaces, sauts de ligne et ponctuation (le texte relu n'a pas la même mise en forme)."""
+    cp, ip = [], []
+    for i, c in enumerate(page_plat):
+        if c.isalnum():
+            cp.append(c)
+            ip.append(i)
+    cible = "".join(c for c in phrase_plat if c.isalnum())[:60]
+    k = "".join(cp).find(cible) if cible else -1
+    return ip[k] if k >= 0 else -1
+
+
 def exception_gratuite(texte_page, extrait):
     """Vrai si la phrase n'est qu'un élément d'une exception à la gratuité (« La livraison gratuite ne s'applique pas à : DOM-TOM (…) »)
     et ne dit rien d'affirmatif sur la livraison elle-même."""
     page, ph = plat(texte_page or ""), plat(extrait or "")
-    i = page.find(ph[:80]) if ph else -1
+    i = position_phrase(page, ph) if ph else -1
     if i < 0 or AFFIRME.search(ph):
         return False
     avant = page[max(0, i - 500):i]
@@ -1466,7 +1478,7 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
             continue
         for t_, d_ in dest.items():
             pg = plat((rap.get("_pages") or {}).get(d_.get("preuve_url") or "", ""))
-            k_ = pg.find(plat(d_.get("extrait") or "")[:80]) if d_.get("extrait") else -1
+            k_ = position_phrase(pg, plat(d_.get("extrait") or "")) if d_.get("extrait") else -1
             d_["contexte_lu"] = len(pg)
             d_["contexte_avant"] = pg[max(0, k_ - 200):k_] if k_ >= 0 else "(phrase introuvable dans la page relue)"
         fiche = {"hote": h, "site": v["site"], "nom": nom_lu, "requetes": v["requetes"], "secteur": categorie,

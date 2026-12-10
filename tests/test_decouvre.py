@@ -796,3 +796,8 @@ class TerritoireParRequete(unittest.TestCase):
         self.assertEqual((c["extrait"], c["preuve"], c["lu_le"]), (ph, "https://r.fr/pages/livraison", "2026-12-10"))
         self.assertIn(ph, d.rapport_markdown(res))
         self.assertIn("lu le 2026-12-10", d.rapport_markdown(res))
+
+    def test_exception_gratuite_malgre_mise_en_forme_differente(self):
+        page = ("La livraison gratuite est proposée uniquement pour certaines destinations.\nElle ne s’applique pas notamment aux destinations suivantes :\n"
+                "DOM-TOM (Réunion\n,\nGuadeloupe ,\nSaint-Martin\n,\nSaint-Pierre-et-Miquelon…)\nPays hors UE")
+        self.assertTrue(d.exception_gratuite(page, "DOM-TOM (Réunion, Guadeloupe, Saint-Martin, Saint-Pierre-et-Miquelon…)"))
