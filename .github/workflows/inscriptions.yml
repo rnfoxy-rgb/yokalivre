@@ -63,7 +63,11 @@ jobs:
             echo "Découverte : traitée à l'étape suivante."
           elif [ "$MODE" = "decouverte_essai" ]; then
             # essai à blanc : « territoire|catégorie » (ex. 4|Outillage) ; recherche SerpApi + lecture des pages, rien d'écrit
-            python3 decouvre.py --essai-lot "$ESSAI"
+            if [ "${ESSAI#secteurs:}" != "$ESSAI" ]; then
+              python3 decouvre.py --essai-secteurs "${ESSAI#secteurs:}"   # « secteurs:0|12 » : tous les secteurs
+            else
+              python3 decouvre.py --essai-lot "$ESSAI"
+            fi
           elif [ "$MODE" = "verifie" ]; then
             IFS='|' read -r U S T <<< "$ESSAI"
             DECOUVRE_APERCU=1 python3 decouvre.py --verifie "$U" "$S" "$T"

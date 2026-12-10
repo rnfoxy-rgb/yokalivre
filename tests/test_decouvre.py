@@ -99,7 +99,7 @@ class Destinations(unittest.TestCase):
         r = verifie({"/": page(""), "/livraison": page("<p>Livraison en France métropolitaine et DOM-TOM sous 10 jours.</p>")}, 0, serp="/livraison")
         x = r["destinations"][0]
         self.assertEqual(x["statut"], "a_verifier")
-        self.assertIn("mention générale", " ".join(x["restrictions"]))
+        self.assertIn("mention générale", " ".join(x["alertes"]))
 
     def test_livraison_mondiale_reste_a_verifier(self):
         r = verifie({"/": page(""), "/shipping": page("<p>We ship worldwide.</p>")}, 8, serp="/shipping")
@@ -109,7 +109,7 @@ class Destinations(unittest.TestCase):
         r = verifie({"/": page("<select><option>France</option><option>Martinique</option></select><p>Bienvenue</p>")}, 0)
         x = r["destinations"][0]
         self.assertEqual(x["statut"], "a_verifier")
-        self.assertIn("menu", " ".join(x["restrictions"]))
+        self.assertIn("menu", " ".join(x["alertes"]))
 
     def test_liste_pays_avec_devises_est_un_menu(self):
         liste = " ".join(f"Pays{i} (EUR €)" for i in range(5)) + " Guadeloupe (EUR €) Martinique (EUR €)"
@@ -120,7 +120,7 @@ class Destinations(unittest.TestCase):
         r = verifie({"/": page(""), "/shipping": page("<p>Nous livrons en Martinique, frais 20 €.</p><p>Nous ne livrons pas en Martinique pour les batteries.</p>")}, 0, serp="/shipping")
         x = r["destinations"][0]
         self.assertNotEqual(x["statut"], "confirme")
-        self.assertIn("contradiction", " ".join(x["restrictions"]))
+        self.assertIn("contradiction", " ".join(x["alertes"]))
 
     def test_autres_territoires_de_la_meme_page(self):
         r = verifie({"/": page(""), "/shipping": page("<p>Wir liefern nach Mayotte und Neukaledonien, Versandkosten 40 EUR.</p>")}, 0, serp="/shipping")
@@ -442,3 +442,69 @@ class FideliteEtDisma(unittest.TestCase):
         x = r["destinations"][4]
         self.assertEqual(x["statut"], "confirme")
         self.assertTrue(x["extrait"].startswith("Les livraisons s'effectuent"))
+
+
+class RestrictionsEtOrigine(unittest.TestCase):
+    def test_donnees_personnelles_pas_une_restriction_de_livraison(self):
+        r = verifie({"/": page(""), "/cgu": page("<p>Nous livrons à Mayotte.</p><p>S’assurer que les données communiquées à Mr.Bricolage Mayotte "
+                    "soient sécurisées et utilisées uniquement par le membre.</p>")}, 4, serp="/cgu")
+        x = r["destinations"][4]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertEqual(x["restrictions"], [])
+
+    def test_conditions_de_livraison_gardees(self):
+        r = verifie({"/": page(""), "/liv": page("<p>Nous livrons à Mayotte uniquement sur la Grande-Terre.</p>"
+                    "<p>Livraison à Mayotte : colis jusqu'à 30 kg maximum.</p><p>Livraison à Mayotte des gros volumes sur devis.</p>")}, 4, serp="/liv")
+        rs = " ; ".join(r["destinations"][4]["restrictions"])
+        self.assertIn("Grande-Terre", rs)
+        self.assertIn("poids maximum : 30 kg", rs)
+        self.assertIn("sur devis", rs)
+
+    def test_origine_vide_si_non_documentee_meme_en_yt(self):
+        r = verifie({"/": page_titre("Quincaillerie à Mayotte", "<p>Livraison sur toute la Grande-Terre</p>")}, 4)
+        self.assertIsNone(r["expedition_depuis"])
+
+    def test_origine_documentee(self):
+        r = verifie({"/": page("<p>Vos colis sont expédiés depuis notre entrepôt de Lyon sous 48 h.</p><p>Nous livrons à Mayotte.</p>")}, 4)
+        self.assertEqual(r["expedition_depuis"], "Lyon")
+        r2 = verifie({"/": page("<p>Expédition depuis la France sous 48 h.</p><p>Nous livrons à Mayotte.</p>")}, 4)
+        self.assertEqual(r2["expedition_depuis"], "France")
+
+
+class LotTousSecteurs(unittest.TestCase):
+    def fausse_recherche(self, appels):
+        def f(q, cle):
+            appels.append(q)
+            if "vêtements" in q or "Mode" in q:
+                return []
+            i = len(appels)
+            return [{"titre": "Boutique d'outillage et quincaillerie", "url": f"https://outils{i}.test/", "extrait": "outillage bricolage"},
+                    {"titre": "Épicerie fine rhum", "url": f"https://epicerie{i}.test/", "extrait": "rhum épicerie"}]
+        return f
+
+    def test_secteur_de(self):
+        self.assertEqual(d.secteur_de("Quincaillerie et outillage", "", ""), "Bricolage & Outillage")
+        self.assertEqual(d.secteur_de("Boutique", "", ""), "Généraliste / non déterminé")
+
+    def test_douze_requetes_dont_quatre_generales_puis_secteurs_peu_couverts(self):
+        appels = []
+        rap = lambda u, s, t: {"nom": "X", "destinations": {t: {"statut": "a_verifier", "preuve_url": None, "restrictions": [], "alertes": []}},
+                               "texte_accueil": "", "expedition_depuis": None}
+        lignes, ecartes, notes, bilan = d.essai_secteurs(0, "cle", annuaire=([], []), recherche=self.fausse_recherche(appels), verifie=rap)
+        self.assertEqual(len(appels), 12)
+        self.assertEqual([b["phase"] for b in bilan][:4], ["générale"] * 4)
+        adaptees = [b["secteur"] for b in bilan if b["phase"] == "adaptée"]
+        self.assertEqual(len(adaptees), 8)
+        self.assertNotIn("Bricolage & Outillage", adaptees)      # déjà couvert par les recherches générales
+        self.assertNotIn("Alimentation & Boissons", adaptees)
+        self.assertTrue(all("Martinique" in a for a in appels))
+
+    def test_boutiques_deja_dans_l_annuaire_pas_relues(self):
+        appels, lus = [], []
+        def rap(u, s, t):
+            lus.append(u)
+            return {"nom": "X", "destinations": {}, "texte_accueil": "", "expedition_depuis": None}
+        annu = ([{"id": 1, "nom": "Connue", "url": "https://outils1.test/"}], [])
+        lignes, _, notes, _ = d.essai_secteurs(0, "cle", annuaire=annu, recherche=self.fausse_recherche(appels), verifie=rap)
+        self.assertNotIn("https://outils1.test/", lus)
+        self.assertTrue(any("Déjà dans l'annuaire" in n for n in notes))
