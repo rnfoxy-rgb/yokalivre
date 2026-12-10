@@ -879,7 +879,7 @@ async function appliqueCorrectionsApercu(livr, bout) {
   try {
     await new Promise((ok, ko) => {
       const sc = document.createElement('script');
-      sc.src = 'apercu-corrections.js?v=3'; sc.onload = ok; sc.onerror = ko;
+      sc.src = 'apercu-corrections.js?v=4'; sc.onload = ok; sc.onerror = ko;
       document.head.append(sc);
     });
   } catch (e) { return; }
