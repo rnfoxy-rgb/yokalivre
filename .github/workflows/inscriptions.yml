@@ -103,7 +103,7 @@ jobs:
           DELAI_TOTAL: "1200"
         run: |
           cd robot
-          python3 decouvre.py --rejeu-passage rejeu-passage-1.json
+          python3 decouvre.py --rejeu-passage "${{ inputs.essai || 'rejeu-passage-1.json' }}"
 
       - name: Rapport du passage (à télécharger)
         if: ${{ always() && (inputs.mode == 'decouverte_auto' || inputs.mode == 'decouverte_rejeu') }}

@@ -1312,7 +1312,7 @@ def lit_page_texte(url, SiteClasse=Site):
 
 def _resume(dest):
     return {tid: {"statut": d["statut"], "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:400],
-                  "lu_le": d.get("verifie_le") or date.today().isoformat(),
+                  "lu_le": d.get("verifie_le") or date.today().isoformat(), "contexte_lu": d.get("contexte_lu"),
                   "restrictions": list(d.get("restrictions") or []), "alertes": list(d.get("alertes") or [])}
             for tid, d in dest.items() if d.get("statut") in ("confirme", "a_verifier")}
 
@@ -1464,6 +1464,8 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
             sans_preuve.append({"hote": h, "nom": nom_lu, "raison": "aucune preuve de livraison vers un territoire"
                                 + (" (preuve écartée : " + retrogrades[0][1] + ")" if retrogrades else "")})
             continue
+        for t_, d_ in dest.items():
+            d_["contexte_lu"] = len((rap.get("_pages") or {}).get(d_.get("preuve_url") or "", ""))
         fiche = {"hote": h, "site": v["site"], "nom": nom_lu, "requetes": v["requetes"], "secteur": categorie,
                  "recherche": sorted(cherches), "ailleurs": ailleurs,
                  "secteur_source": (src if secteur else "doute : " + str(src)),
@@ -1509,7 +1511,7 @@ def rapport_markdown(res, avant=None, apres=None):
             d = f["destinations"].get(tid)
             if d and d["statut"] == "confirme":
                 n += 1
-                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')}")
+                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')} (contexte relu : {d.get('contexte_lu')} car.)")
         if not n:
             out.append("Aucune confirmation.")
     if res.get("autres_territoires") or any(f.get("ailleurs") for f in res["propositions"] + res["a_verifier"]):
