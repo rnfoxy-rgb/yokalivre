@@ -1,0 +1,278 @@
+{
+ "description": "34 adresses du lot Martinique tous secteurs (10/12/2026), rejouables sans SerpApi.",
+ "territoire_id": 0,
+ "sites": [
+  {
+   "hote": "dommarket.fr",
+   "site": "https://dommarket.fr",
+   "url": "https://dommarket.fr/livraison/",
+   "requete": "\"Martinique\" \"frais de livraison\"",
+   "titre": "Des frais de livraison 100 % transparents : octroi de mer et ...",
+   "extrait": "Des frais de livraison 100 % transparents : octroi de mer et transport maritime inclus ... Martinique, en Guyane et à la Réunion), ainsi que les frais de ..."
+  },
+  {
+   "hote": "amazon.fr",
+   "site": "https://www.amazon.fr",
+   "url": "https://www.amazon.fr/gp/help/customer/display.html?nodeId=GPVZN7GRPBCXMCB2",
+   "requete": "\"Martinique\" \"frais de livraison\"",
+   "titre": "Frais de livraison vers les DROM-COM, les terres australes ...",
+   "extrait": "Frais de livraison vers les DROM-COM, les terres australes et antarctiques françaises et les armées à l'étranger · Guadeloupe · Martinique, Réunion · Polynésie ..."
+  },
+  {
+   "hote": "questions.assemblee-nationale.fr",
+   "site": "https://questions.assemblee-nationale.fr",
+   "url": "https://questions.assemblee-nationale.fr/q16/16-13902QE.htm",
+   "requete": "\"Martinique\" \"frais de livraison\"",
+   "titre": "Tarifs douaniers des colis postaux en Martinique",
+   "extrait": "... Martinique. Les Français résidant en Martinique qui se font ... frais de livraison de 22,50 euros, mais au lieu de payer une TVA à 5 ..."
+  },
+  {
+   "hote": "isleden.com",
+   "site": "https://isleden.com",
+   "url": "https://isleden.com/",
+   "requete": "\"Martinique\" \"frais de livraison\"",
+   "titre": "Amazon Réunion, Guadeloupe, Martinique, Guyane et ...",
+   "extrait": "Revendeur officiel Amazon pour la Réunion, Guadeloupe, Martinique, Guyane et Mayotte. Prix tout compris, douane et livraison incluses."
+  },
+  {
+   "hote": "shipusnowglobal.com",
+   "site": "https://shipusnowglobal.com",
+   "url": "https://shipusnowglobal.com/livraison-usa-martinique/",
+   "requete": "\"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison USA Martinique | Réexpédition de colis - Ship US Now",
+   "extrait": "... Martinique. Créer mon adresse US gratuite Estimer mes frais de livraison. Inscription gratuite • Aucun abonnement mensuel obligatoire • Adresse US incluse."
+  },
+  {
+   "hote": "beautydistribution.fr",
+   "site": "https://www.beautydistribution.fr",
+   "url": "https://www.beautydistribution.fr/pages/faq?srsltid=AY6E963hbEKihJp9jB-B92FDZXWQjD-EGXRNqE5Yg4CwIOKWwQulunHn",
+   "requete": "\"nous livrons en Martinique\" \"conditions de livraison\"",
+   "titre": "FAQ Beauty Distribution | Foire aux questions onglerie pro",
+   "extrait": "... conditions de livraison. Nous préparons les commandes sous 1 à 2 jours ... Nous livrons en Martinique et en Guadeloupe, avec la livraison offerte dès ..."
+  },
+  {
+   "hote": "auto-doc.fr",
+   "site": "https://www.auto-doc.fr",
+   "url": "https://www.auto-doc.fr/delphi/8120003",
+   "requete": "\"nous livrons en Martinique\" \"conditions de livraison\"",
+   "titre": "DELPHI 28237826 Calculateur moteur pour Dacia Duster ...",
+   "extrait": "nous vous remercions pour cette question. Oui, nous livrons en Martinique. Pour en savoir plus sur les délais et conditions de livraison visitez la page ..."
+  },
+  {
+   "hote": "dom-tom-livraison-service.fr",
+   "site": "https://dom-tom-livraison-service.fr",
+   "url": "https://dom-tom-livraison-service.fr/magasins",
+   "requete": "livraison \"DOM-TOM\" \"Martinique\" boutique",
+   "titre": "Magasins",
+   "extrait": "Magasin ... Réexpédition et livraison de colis pour les DOM-TOM - Guadeloupe – Martinique – Guyane – Mayotte – La Réunion – Polynésie Française – Nouvelle- ..."
+  },
+  {
+   "hote": "rosecarmel.fr",
+   "site": "https://rosecarmel.fr",
+   "url": "https://rosecarmel.fr/livraison-domtom/?srsltid=AY6E962ytDBzdfC5yQ-ywZ-I1XDWlDNoTi1_3ge2vvkZBWLeDVdj2Bx_",
+   "requete": "livraison \"DOM-TOM\" \"Martinique\" boutique",
+   "titre": "Livraison dans les DOM-TOM",
+   "extrait": "Bonne nouvelle ! La livraison est désormais DISPONIBLE dans les DOM-TOM eN COMMENCANT PAR LA Martinique. · Expédition sous 24h | Numéro de suivi communiqué par ..."
+  },
+  {
+   "hote": "alombredesmarques.fr",
+   "site": "https://www.alombredesmarques.fr",
+   "url": "https://www.alombredesmarques.fr/c/1-livraison?srsltid=AY6E961Cp5uUCQco05Oxm-6q_0ilYMUpd02-SL2S3w0fKDRH1p9lv-6c",
+   "requete": "livraison \"DOM-TOM\" \"Martinique\" boutique",
+   "titre": "Livraison",
+   "extrait": "24/48h ouvrées, 12,95 €. Livraison avec signature DOM-TOM 1 : Guadeloupe, Martinique, Guyane, Réunion, Mayotte, Saint-Barthélemy, Saint-Martin et Saint-Pierre ..."
+  },
+  {
+   "hote": "tout-pour-phone.com",
+   "site": "https://www.tout-pour-phone.com",
+   "url": "https://www.tout-pour-phone.com/content/30-livraison-statut-zone-edga",
+   "requete": "informatique high-tech \"Martinique\" \"frais de livraison\"",
+   "titre": "Transporteurs, tarifs et délais de livraison",
+   "extrait": "Guadeloupe - Martinique - Saint Martin - Guyane - Mayotte - Nouvelle ... Les frais de livraison sont calculés au plus juste en fonction de la taille ..."
+  },
+  {
+   "hote": "martinique.darty-dom.com",
+   "site": "https://martinique.darty-dom.com",
+   "url": "https://martinique.darty-dom.com/s/services/questions-frequentes",
+   "requete": "informatique high-tech \"Martinique\" \"frais de livraison\"",
+   "titre": "Questions fréquentes, FAQ - DARTY Martinique",
+   "extrait": "Quels sont les tarifs de livraison à domicile ? Les frais de livraison ... Martinique.darty-dom.com respecte les principes de la loi \"Informatique et ..."
+  },
+  {
+   "hote": "pandacola.com",
+   "site": "https://www.pandacola.com",
+   "url": "https://www.pandacola.com/w/livraison",
+   "requete": "informatique high-tech \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison et délais",
+   "extrait": "Pour toute commande inférieure à 150 € HT, les frais de livraison sont de 9,90 € HT. ... (Martinique, Guadeloupe, La Réunion, Tahiti…) peuvent ne pas être ..."
+  },
+  {
+   "hote": "phonexpress972.com",
+   "site": "https://phonexpress972.com",
+   "url": "https://phonexpress972.com/conditions-generales-de-vente/",
+   "requete": "informatique high-tech \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions Générales de Vente",
+   "extrait": "5.2. Délais et frais de livraison. – En Colissimo : Les frais de ports sont facturés 9€ pour un envoi à domicile en Martinique. Le temps de livraison, après ..."
+  },
+  {
+   "hote": "smartphun.com",
+   "site": "https://smartphun.com",
+   "url": "https://smartphun.com/cgv",
+   "requete": "informatique high-tech \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions générales de vente - Smartphun",
+   "extrait": "Les frais de livraison s'ajoutent au prix des produits ; leur montant est indiqué avant la validation de la commande. Le prix facturé est celui ..."
+  },
+  {
+   "hote": "meubles-xxl-martinique.com",
+   "site": "https://www.meubles-xxl-martinique.com",
+   "url": "https://www.meubles-xxl-martinique.com/nos-services",
+   "requete": "meubles décoration \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison",
+   "extrait": "Martinique. ☰ ×. Black Days* -30% sur TOUS* les meubles Nouveautés · Blog ... frais de livraison. Toutefois, nous vous donnons la possibilité de financer ..."
+  },
+  {
+   "hote": "domiacaraibe.fr",
+   "site": "https://www.domiacaraibe.fr",
+   "url": "https://www.domiacaraibe.fr/refund-policy",
+   "requete": "meubles décoration \"Martinique\" \"frais de livraison\"",
+   "titre": "Refund policy",
+   "extrait": "... Meubles et Décoration en Martinique et Guadeloupe. Politique de remboursement ... frais de livraison facturés à l'occasion de la vente seront également ..."
+  },
+  {
+   "hote": "madeindesign.com",
+   "site": "https://www.madeindesign.com",
+   "url": "https://www.madeindesign.com/livraison.html",
+   "requete": "meubles décoration \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison",
+   "extrait": "Les frais de livraison sont calculés en fonction du produit et du pays de destination. ... Département et région d'outre-mer (DROM). Guadeloupe, Guyane, ..."
+  },
+  {
+   "hote": "mrbricolage-martinique.fr",
+   "site": "https://mrbricolage-martinique.fr",
+   "url": "https://mrbricolage-martinique.fr/conditions-generales-de-vente/",
+   "requete": "outillage bricolage \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions Générales de Vente",
+   "extrait": "Yt. Catalogue du moment · Mr.Bricolage Martinique. Magasins · Catalogue ... Le Vendeur n'est pas légalement tenu de rembourser au Client les frais de livraison ..."
+  },
+  {
+   "hote": "toutbrico.com",
+   "site": "https://www.toutbrico.com",
+   "url": "https://www.toutbrico.com/content/7-livraison",
+   "requete": "outillage bricolage \"Martinique\" \"frais de livraison\"",
+   "titre": "Transporteurs, tarifs et délais de livraison",
+   "extrait": "DOM-TOM. Guadeloupe - Martinique - Saint Martin - Guyane - Mayotte ... Les frais de livraison sont calculés au plus juste en fonction de la taille ..."
+  },
+  {
+   "hote": "oonoc.us",
+   "site": "https://oonoc.us",
+   "url": "https://oonoc.us/livraison-dom-tom-oscaro-pieces-auto-outre-mer/",
+   "requete": "pièces auto moto \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison DOM-TOM Oscaro : Réexpédition Pièces Auto ...",
+   "extrait": "Même en ajoutant les frais de livraison DOM-TOM, le total reste inférieur au prix ultramarin hors taxe. Exemple Concret : Plaquettes de Frein pour la Martinique ..."
+  },
+  {
+   "hote": "pieces-auto-services.com",
+   "site": "https://www.pieces-auto-services.com",
+   "url": "https://www.pieces-auto-services.com/content/1-livraison",
+   "requete": "pièces auto moto \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison France, Outre-Mer et Europe",
+   "extrait": "(Guadeloupe, Martinique, Guyane, La Réunion, Mayotte) et en Europe ... Les frais de livraison sont calculés en fonction du poids et du ..."
+  },
+  {
+   "hote": "avis-verifies.com",
+   "site": "https://www.avis-verifies.com",
+   "url": "https://www.avis-verifies.com/avis-clients/mister-auto.mq/e/2/mister-auto-la-trinite-97220?p=25ctq",
+   "requete": "pièces auto moto \"Martinique\" \"frais de livraison\"",
+   "titre": "Tous les avis clients pour Mister Auto La Trinité | 2 sur 19",
+   "extrait": "Nous prenons bien note de votre remarque sur les frais de livraison pour la Martinique. ... Nos pièces sont expédiées depuis la France métropolitaine vers la ..."
+  },
+  {
+   "hote": "packmoto.com",
+   "site": "https://packmoto.com",
+   "url": "https://packmoto.com/faq/livraison/comment-fonctionne-la-commande-et-la-livraison-pour-les-dom-tom.html",
+   "requete": "pièces auto moto \"Martinique\" \"frais de livraison\"",
+   "titre": "Commande et livraison pour les Dom Tom",
+   "extrait": "Pack-Moto propose la livraison vers les DOM (Guadeloupe, Martinique, La ... Frais de livraison : Pour les DOM-TOM, les frais de livraison sont fixés à ..."
+  },
+  {
+   "hote": "autovaste.com",
+   "site": "https://autovaste.com",
+   "url": "https://autovaste.com/cgv/",
+   "requete": "pièces auto moto \"Martinique\" \"frais de livraison\"",
+   "titre": "Acheter des pièces détachées Auto neuves & d'origines à ...",
+   "extrait": "... frais de livraison restent à la charge du Client. Ces conditions peuvent par ... Martinique, de la Guyane, de La Réunion et de Mayotte ainsi que des ..."
+  },
+  {
+   "hote": "news-parfums.com",
+   "site": "https://www.news-parfums.com",
+   "url": "https://www.news-parfums.com/fr/content/1-conditions-de-livraison-news-parfums?srsltid=AY6E962ZJilgFYleM5NtRBZoN-8tmt22t_AoI9f-f5WCUyQsRHBdhFTx",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions de Livraison - News Parfums",
+   "extrait": "Des frais de dédouanement, taxe et octroie de mer peuvent vous être demandé à la livraison. A la Réunion, Martinique et Guadeloupe, cette taxation est ..."
+  },
+  {
+   "hote": "am-cosmetiques.com",
+   "site": "https://www.am-cosmetiques.com",
+   "url": "https://www.am-cosmetiques.com/Traitement-et-Livraison-pg-2.html?srsltid=AY6E961pVxWGdV94EqYVU_Chfj4XlVL7CEEx5xMNAr82jyc1e5SfYs72",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison France offerte à partir de 40€ - Outre-Mer ...",
+   "extrait": "-Le montant réclamé inclus : les frais de livraison demandés par La Poste ou ... DOM et CT (OM1) : Guadeloupe, Martinique, Guyane, Réunion, Mayotte, St ..."
+  },
+  {
+   "hote": "berdoues.com",
+   "site": "https://berdoues.com",
+   "url": "https://berdoues.com/pages/frais-de-livraison?srsltid=AY6E961q7-RusgcG97_NvFCSfUCPHBDrH-XtKTxhm9IMWimnFR8reLl4",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "FRAIS DE LIVRAISON / DELIVERY FEES",
+   "extrait": "FRAIS DE LIVRAISON / DELIVERY FEES. Nous ne livrons malheureusement pas ... MARTINIQUE. Momentanément indisponible. -. Notre transporteur ne nous permet ..."
+  },
+  {
+   "hote": "parfums-des-iles.com",
+   "site": "https://parfums-des-iles.com",
+   "url": "https://parfums-des-iles.com/sv/pages/cgv",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions Générales de Vente",
+   "extrait": "Les commandes destinées à ces territoires sont préparées et expédiées depuis notre hub logistique situé à Sainte-Luce, en Martinique. Les frais de livraison ..."
+  },
+  {
+   "hote": "equivalenza.fr",
+   "site": "https://equivalenza.fr",
+   "url": "https://equivalenza.fr/pages/questions-frequemment-posees?srsltid=AY6E961-6HOjcLQVgW2maqFfm2haZubMLCyTdMAk-qoWMj8_uC-i-AlZ",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Questions fréquemment posées",
+   "extrait": "Pour les achats supérieurs à 39,95€, les frais de livraison sont gratuits. ... Martinique, Saint-Barthélemy, Saint-Martin, La Réunion, Polynésie française ..."
+  },
+  {
+   "hote": "1001senteurs972.com",
+   "site": "https://www.1001senteurs972.com",
+   "url": "https://www.1001senteurs972.com/exp%C3%A9dition-douanes",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Expédition Douanes",
+   "extrait": "frais de livraison intra Martinique : colis < 2kgs 12€. frais de livraison intra Martinique : 2 kgs< colis < 5kgs 15€. frais de livraison intra DOM : colis ..."
+  },
+  {
+   "hote": "nabillabeauty.com",
+   "site": "https://nabillabeauty.com",
+   "url": "https://nabillabeauty.com/pages/livraison?srsltid=AY6E960wXVGdEPsRXc57H3Ojm1zchMlNxJElinyQBYapUdG6UQcvd0YD",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison",
+   "extrait": "Frais de livraison Chez Nabilla Beauty, les livraisons sont offertes à ... Réunion, Mayotte, Guadeloupe, Martinique, Saint-Barthélemy, Saint-Pierre-et ..."
+  },
+  {
+   "hote": "beautysuccess.fr",
+   "site": "https://www.beautysuccess.fr",
+   "url": "https://www.beautysuccess.fr/conditions-generales-vente",
+   "requete": "cosmétique parfum \"Martinique\" \"frais de livraison\"",
+   "titre": "Conditions Générales de Vente",
+   "extrait": "... Martinique (972), La Réunion (974), Guyane (973), Mayotte (976) et Saint ... Frais de livraison. Commande < 60€, Frais de livraison. Commande > 60€. En ..."
+  },
+  {
+   "hote": "colisantilles.fr",
+   "site": "https://colisantilles.fr",
+   "url": "https://colisantilles.fr/blog/mode-et-vetements-comment-se-faire-livrer-en-martinique-facilement-",
+   "requete": "articles de sport \"Martinique\" \"frais de livraison\"",
+   "titre": "Livraison vêtements en Martinique : Le guide ultime",
+   "extrait": "coût du transporteur + 15 % de commission + 1,50 € de frais d'emballage. Poids maximum par colis : 30 kg."
+  }
+ ]
+}

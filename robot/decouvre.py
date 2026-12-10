@@ -489,9 +489,11 @@ def restrictions_locales(p):
 
 
 LIEU = r"([A-ZÉÈÀ][\wÉÈÀéèêôîïç'’-]+(?:[ -][A-ZÉÈÀ][\wéèêôîïç'’-]+){0,2})"
+FAUX_LIEUX = re.compile(r"^(?:colis|commande|commandes|r[eé]exp[eé]dition|livraison|expedition|exp[eé]dition|dom|dom-tom|outre|notre|nos|votre|vous|la|le|les|nous|produits?|frais|stock)\b", re.I)
+# « expédié depuis (notre entrepôt de) Lyon » : un verbe d'expédition + « depuis » (ou « d' »), jamais un simple « de »
 EXPEDITION = re.compile(
-    r"(?i:(?:exp[eé]ditions?|exp[eé]di[eé]?e?s?|envoy[eé]e?s?|livr[eé]e?s?|pr[eé]par[eé]e?s?|stock[eé]e?s?|d[eé]part)\s+(?:de|depuis|d['’])\s*"
-    r"(?:notre\s+|nos\s+|l['’]\s*)?(?:entrep[oô]ts?|magasin|boutique|atelier|stock|usine|si[eè]ge)?\s*(?:(?:situ[eé]e?s?|bas[eé]e?s?)\s+)?(?:(?:[àa]|en|au|aux|de|d['’])\s+)?(?:la\s+|le\s+|les\s+)?)" + LIEU)
+    r"(?i:(?:exp[eé]di\w*|envoy\w*)\s+(?:depuis|d['’])\s*"
+    r"(?:notre\s+|nos\s+|l['’]\s*)?(?:entrep[oô]ts?|magasin|boutique|atelier|usine|si[eè]ge)?\s*(?:(?:situ[eé]e?s?|bas[eé]e?s?)\s+)?(?:(?:[àa]|en|au|aux|de|d['’])\s+)?(?:la\s+|le\s+|les\s+)?)" + LIEU)
 EXPEDITION2 = re.compile(r"(?i:(?:notre\s+)?entrep[oô]t\s+(?:(?:situ[eé]|bas[eé])\s+)?(?:[àa]|en|au|aux)\s+)" + LIEU)
 
 
@@ -502,7 +504,7 @@ def lieu_expedition(textes):
             m = EXPEDITION.search(ph) or EXPEDITION2.search(ph)
             if m:
                 lieu = m.group(1).strip(" -'’")
-                if lieu and lieu.lower() not in ("notre", "nos", "votre", "vous", "la", "le", "les"):
+                if lieu and not FAUX_LIEUX.match(lieu):
                     return lieu
     return None
 
@@ -830,6 +832,7 @@ def propre(u):
 
 
 TERMES_FORTS = re.compile(r"outillage|quincaillerie|[ée]lectroportatif|bricolage|power tools?|werkzeug|herramientas", re.I)
+NON_BOUTIQUE = re.compile(r"r[eé]exp[eé]dition|package forwarding|forwarding|colis (?:antilles|dom)|assembl[eé]e nationale|avis (?:clients?|v[eé]rifi)|s[eé]nat\b|minist[eè]re", re.I)
 ANNUAIRE = re.compile(r"annuaire|pages? jaunes|r[eé]pertoire d.entreprises", re.I)
 
 
@@ -991,7 +994,7 @@ def requetes_secteurs_peu_couverts(tid, trouves, restantes):
 
 
 def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
-                   max_requetes=12, nb_generales=4, max_candidats=40):
+                   max_requetes=12, nb_generales=4, max_candidats=40, rejoue=None):
     """Un lot « tous les secteurs » en lecture seule : générales d'abord, puis requêtes adaptées. Rend (lignes, ecartes, notes, bilan)."""
     nom = NOMS[tid]["fr"][0]
     notes, trouves, bilan, nb = [], {}, [], 0
@@ -1014,7 +1017,11 @@ def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche,
         return True
 
     suite = True
-    for modele in GENERALES_FR[:nb_generales]:
+    if rejoue is not None:                        # adresses déjà trouvées : aucune requête SerpApi
+        suite = False
+        for x in rejoue:
+            trouves[x["hote"]] = (x["site"], x.get("url") or x["site"], x.get("requete") or "", x.get("titre"), x.get("extrait"))
+    for modele in ([] if rejoue is not None else GENERALES_FR[:nb_generales]):
         if not lance({"q": modele.format(nom=nom)}, "générale"):
             suite = False
             break
@@ -1025,8 +1032,9 @@ def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche,
             if not lance(r, "adaptée"):
                 break
     essai_lot.derniers = dict(trouves)
-    notes.insert(0, f"{nb} requêtes SerpApi réussies ({sum(1 for b in bilan if b['phase'] == 'générale')} générales + "
-                    f"{sum(1 for b in bilan if b['phase'] == 'adaptée')} adaptées) ; {len(trouves)} sites distincts trouvés.")
+    notes.insert(0, (f"Rejeu : {len(trouves)} adresses lues depuis le fichier, 0 requête SerpApi." if rejoue is not None else
+                     f"{nb} requêtes SerpApi réussies ({sum(1 for b in bilan if b['phase'] == 'générale')} générales + "
+                     f"{sum(1 for b in bilan if b['phase'] == 'adaptée')} adaptées) ; {len(trouves)} sites distincts trouvés."))
     if compte:
         notes.append("Couverture des secteurs après les recherches générales : " +
                      ", ".join(f"{n} {c}" for n, c in sorted(compte.items(), key=lambda x: x[1])))
@@ -1046,7 +1054,7 @@ def essai_secteurs(tid, cle_serpapi, annuaire=None, recherche=serpapi_recherche,
             lignes.append({"hote": h, "nom": "", "secteur": "", "annuaire": "?", "statut": "erreur de lecture", "preuve": "", "extrait": "",
                            "origine": "", "restrictions": type(e).__name__, "alertes": "", "requete": q})
             continue
-        if ANNUAIRE.search(" ".join(t or "" for t in (titre, rap.get("nom")))):
+        if ANNUAIRE.search(" ".join(t or "" for t in (titre, rap.get("nom")))) or NON_BOUTIQUE.search(" ".join(t or "" for t in (titre, rap.get("nom"), h))):
             ecartes.append({"hote": h, "nom": rap.get("nom") or titre or "", "requete": q})
             continue
         d = rap["destinations"].get(tid) or {"statut": "aucune_preuve", "preuve_url": None, "restrictions": [], "alertes": []}
@@ -1089,8 +1097,12 @@ def main():
     if a[:1] == ["--essai-secteurs"] and len(a) == 2:   # « territoire[|requêtes max] » : tous les secteurs, lecture seule
         champs = (a[1].split("|") + [""])[:2]
         tid = int(champs[0])
-        n = int(champs[1]) if champs[1].strip() else 12
-        lignes, ecartes, notes, bilan = essai_secteurs(tid, os.environ.get("SERPAPI_KEY", "").strip(), max_requetes=n)
+        rejoue = None
+        if champs[1].startswith("rejoue:"):
+            with open(champs[1][7:], encoding="utf-8") as f:
+                rejoue = json.load(f)["sites"]
+        n = int(champs[1]) if champs[1].strip().isdigit() else 12
+        lignes, ecartes, notes, bilan = essai_secteurs(tid, os.environ.get("SERPAPI_KEY", "").strip(), max_requetes=n, rejoue=rejoue)
         print(tableau_secteurs(lignes, notes, tid, ecartes, bilan))
         print("\n## Adresses trouvées (JSON, pour rejouer sans SerpApi)")
         print(json.dumps([{"hote": h, "site": v[0], "url": v[1], "requete": v[2], "titre": v[3], "extrait": v[4]}

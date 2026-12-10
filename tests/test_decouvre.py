@@ -508,3 +508,14 @@ class LotTousSecteurs(unittest.TestCase):
         lignes, _, notes, _ = d.essai_secteurs(0, "cle", annuaire=annu, recherche=self.fausse_recherche(appels), verifie=rap)
         self.assertNotIn("https://outils1.test/", lus)
         self.assertTrue(any("Déjà dans l'annuaire" in n for n in notes))
+
+
+class OrigineStricte(unittest.TestCase):
+    def test_faux_lieux_refuses(self):
+        for ph in ("Colis France : réexpédition de vos achats.", "Livrée de Commande à domicile.", "Départ Colis DOM-TOM chaque semaine."):
+            self.assertIsNone(d.lieu_expedition([ph]), ph)
+
+    def test_lieux_documentes(self):
+        self.assertEqual(d.lieu_expedition(["Nous expédions depuis notre entrepôt de Lyon."]), "Lyon")
+        self.assertEqual(d.lieu_expedition(["Expédié depuis la France sous 48 h."]), "France")
+        self.assertEqual(d.lieu_expedition(["Notre entrepôt situé à Fort-de-France prépare vos commandes."]), "Fort-de-France")
