@@ -29,6 +29,7 @@
 <p class="quand" id="quand">Chargement…</p>
 <div class="cartes" id="cartes"></div>
 <div id="contenu"></div>
+<div id="decouverte"></div>
 
 <script>
 const API = 'https://mhjwzcftxcbkgoclxvtp.supabase.co/rest/v1';
@@ -175,5 +176,6 @@ async function charger() {
 charger();
 setInterval(charger, 60000); // la page se met à jour toute seule chaque minute
 </script>
+<script src="admin-decouverte.js?v=1" defer></script>
 </body>
 </html>

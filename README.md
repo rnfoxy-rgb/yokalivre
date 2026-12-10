@@ -37,3 +37,10 @@ se fait après relecture.
 
 Lancement : onglet Actions → « Robot — inspection des boutiques » → Run workflow.
 Le rapport `resultats.json` est déposé en artefact du run.
+
+## Découverte de boutiques (branche `decouverte-boutiques`)
+
+- `robot/decouvre.py` : requêtes SerpApi multilingues → vérification par boutique et par destination → table `decouvertes` (jamais directement l'annuaire).
+- `functions/api/admin.js` + `admin-decouverte.js` : onglet « Découverte de boutiques » de l'administration (jeton `ADMIN_TOKEN`).
+- `migrations/2026-12-10-decouverte.sql` (additive) et `…-retour.sql` (retour arrière).
+- Tests : `python3 -m unittest tests.test_decouvre` et `node tests/test_admin_api.mjs`.

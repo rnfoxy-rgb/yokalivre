@@ -17,7 +17,7 @@ on:
         required: false
         default: "inscriptions"
         type: choice
-        options: ["inscriptions", "tri", "recherche", "audit", "extrait"]
+        options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie"]
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal"
         required: false
@@ -56,9 +56,26 @@ jobs:
             python3 audit.py
           elif [ "$MODE" = "recherche" ]; then
             python3 recherche.py --ecrire
+          elif [ "$MODE" = "decouverte" ]; then
+            echo "Découverte : traitée à l'étape suivante."
+          elif [ "$MODE" = "verifie" ]; then
+            IFS='|' read -r U S T <<< "$ESSAI"
+            python3 decouvre.py --verifie "$U" "$S" "$T"
           elif [ -n "$ESSAI" ]; then
             IFS='|' read -r U S M T <<< "$ESSAI"
             python3 demandes.py --essai "$U" "$S" "$M" "$T"
           else
             python3 demandes.py
           fi
+
+      # Découverte de boutiques : étape indépendante. Si elle échoue (clé SerpApi absente, quota,
+      # erreur), l'étape ci-dessus (formulaire « Proposer un site ») n'est pas touchée.
+      - name: Découverte de boutiques (lots de l'administration)
+        if: ${{ !inputs.essai && (inputs.mode == 'decouverte' || inputs.mode == 'inscriptions' || github.event.schedule == '23 * * * *') }}
+        continue-on-error: true
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          cd robot
+          python3 decouvre.py

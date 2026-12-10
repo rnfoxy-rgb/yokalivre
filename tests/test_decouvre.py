@@ -1,0 +1,220 @@
+import json, os, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "robot"))
+sys.path.insert(0, os.path.dirname(__file__))
+import decouvre as d
+from fake_base import FakeBase
+
+
+def page(corps, extra=""):
+    return f"<html><head><title>Boutique test</title></head><body>{corps}{extra}</body></html>"
+
+
+class FauxSite:
+    PAGES = {}
+    def __init__(self, base):
+        self.base = base
+    def get(self, url, json_attendu=False):
+        h = self.PAGES.get(url)
+        return ("ok", h) if h else ("http404", None)
+
+
+def verifie(pages, tid, serp=None, base="https://shop.test"):
+    FauxSite.PAGES = {base + k: v for k, v in pages.items()}
+    return d.verifie_site(base, (base + serp) if serp else None, tid, SiteClasse=FauxSite)
+
+
+class Destinations(unittest.TestCase):
+    def test_annonce_explicite_martinique_confirme(self):
+        r = verifie({"/": page("<a href='/pages/shipping'>Shipping</a>"),
+                     "/pages/shipping": page("<p>We ship worldwide. Orders to Martinique are sent by EMS, shipping cost 35 EUR.</p>")}, 0)
+        x = r["destinations"][0]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertTrue(x["preuve_url"].endswith("/pages/shipping"))
+        self.assertIn("Martinique", x["extrait"])
+
+    def test_tarif_postal_polynesie_confirme_avec_restriction(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>French Polynesia: EMS 3,200 JPY, minimum order 5,000 JPY.</p><p>Surface mail is not available.</p>")}, 8, serp="/shipping")
+        x = r["destinations"][8]
+        self.assertEqual(x["statut"], "confirme")
+        self.assertTrue(x["restrictions"])
+
+    def test_phrase_mixte_reste_a_verifier(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>French Polynesia: EMS 3,200 JPY, surface mail not available.</p>")}, 8, serp="/shipping")
+        self.assertEqual(r["destinations"][8]["statut"], "a_verifier")
+
+    def test_exclusion_explicite_empeche_confirmation(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>We do not ship to Martinique, Guadeloupe or French Guiana.</p>")}, 0, serp="/shipping")
+        self.assertEqual(r["destinations"][0]["statut"], "exclu")
+        self.assertEqual(r["destinations"][2]["statut"], "exclu")
+
+    def test_exclusion_dans_une_liste_dexclusions(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>Excluding Alaska, Hawaii, Martinique and APO addresses.</p>")}, 0, serp="/shipping")
+        self.assertEqual(r["destinations"][0]["statut"], "exclu")
+
+    def test_dom_tom_seul_reste_a_verifier(self):
+        r = verifie({"/": page(""), "/livraison": page("<p>Livraison en France métropolitaine et DOM-TOM sous 10 jours.</p>")}, 0, serp="/livraison")
+        x = r["destinations"][0]
+        self.assertEqual(x["statut"], "a_verifier")
+        self.assertIn("mention générale", " ".join(x["restrictions"]))
+
+    def test_livraison_mondiale_reste_a_verifier(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>We ship worldwide.</p>")}, 8, serp="/shipping")
+        self.assertEqual(r["destinations"][8]["statut"], "a_verifier")
+
+    def test_menu_de_pays_reste_a_verifier(self):
+        r = verifie({"/": page("<select><option>France</option><option>Martinique</option></select><p>Bienvenue</p>")}, 0)
+        x = r["destinations"][0]
+        self.assertEqual(x["statut"], "a_verifier")
+        self.assertIn("menu", " ".join(x["restrictions"]))
+
+    def test_liste_pays_avec_devises_est_un_menu(self):
+        liste = " ".join(f"Pays{i} (EUR €)" for i in range(5)) + " Guadeloupe (EUR €) Martinique (EUR €)"
+        r = verifie({"/": page(f"<p>{liste}</p>")}, 0)
+        self.assertEqual(r["destinations"][0]["statut"], "a_verifier")
+
+    def test_contradiction_ne_confirme_pas(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>Nous livrons en Martinique, frais 20 €.</p><p>Nous ne livrons pas en Martinique pour les batteries.</p>")}, 0, serp="/shipping")
+        x = r["destinations"][0]
+        self.assertNotEqual(x["statut"], "confirme")
+        self.assertIn("contradiction", " ".join(x["restrictions"]))
+
+    def test_autres_territoires_de_la_meme_page(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>Wir liefern nach Mayotte und Neukaledonien, Versandkosten 40 EUR.</p>")}, 0, serp="/shipping")
+        self.assertEqual(r["destinations"][4]["statut"], "confirme")
+        self.assertEqual(r["destinations"][9]["statut"], "confirme")
+        self.assertEqual(r["destinations"][0]["statut"], "aucune_preuve")
+
+    def test_page_inaccessible(self):
+        FauxSite.PAGES = {}
+        r = d.verifie_site("https://down.test", None, 0, SiteClasse=FauxSite)
+        self.assertTrue(r["incidents"])
+        self.assertEqual(r["destinations"][0]["statut"], "aucune_preuve")
+
+    def test_pays_expedition_documente_seulement(self):
+        r = verifie({"/": page(""), "/shipping": page("<p>All parcels ship from Japan. Martinique: 3,000 JPY shipping.</p>")}, 0, serp="/shipping")
+        self.assertEqual(r["pays_expedition"], "Japan")
+        r = verifie({"/": page(""), "/shipping": page("<p>Martinique: 3,000 JPY shipping.</p>")}, 0, serp="/shipping")
+        self.assertIsNone(r["pays_expedition"])
+
+
+class Requetes(unittest.TestCase):
+    def test_exemples_demandes(self):
+        qs = [x["q"] for x in d.requetes(0, None, ["fr", "en", "de"])]
+        self.assertIn('"Martinique" "shipping policy"', qs)
+        self.assertIn('"Martinique" "Versandkosten"', qs)
+        qs = [x["q"] for x in d.requetes(8, None, ["en"])]
+        self.assertIn('"French Polynesia" "shipping rates"', qs)
+        qs = [x["q"] for x in d.requetes(4, "Pièces", ["fr"])]
+        self.assertIn('pièces détachées "Mayotte" "livraison"', qs)
+
+    def test_specialisees_si_categorie_et_plafond(self):
+        r = d.requetes(0, "Auto", ["fr", "en", "de", "es", "it", "nl", "pt", "ja"])
+        self.assertEqual(r[0]["type"], "specialisee")
+        self.assertLessEqual(len(r), d.MAX_REQUETES)
+        self.assertEqual(len({x["q"] for x in r}), len(r))
+
+
+def lot(**kw):
+    base = {"id": 1, "territoire_id": 0, "categorie": None, "langues": ["fr", "en"], "statut": "en_attente"}
+    base.update(kw)
+    return base
+
+
+def faux_verif(pages_par_hote):
+    def v(u_site, u_serp, tid):
+        FauxSite.PAGES = pages_par_hote[d.hote(u_site)]
+        return d.verifie_site(u_site, u_serp, tid, SiteClasse=FauxSite)
+    return v
+
+
+class Lots(unittest.TestCase):
+    def setUp(self):
+        self.pages = {
+            "nouvelle.test": {"https://nouvelle.test/": page(""), "https://nouvelle.test/shipping": page("<p>We deliver to Martinique, shipping 20 EUR.</p>")},
+            "connue.test": {"https://connue.test/": page(""), "https://connue.test/shipping": page("<p>Livraison en Martinique, frais 10 €.</p>")},
+            "vide.test": {"https://vide.test/": page("<p>Bienvenue</p>")},
+        }
+        self.resultats = [
+            {"titre": "N", "url": "https://nouvelle.test/shipping", "extrait": ""},
+            {"titre": "C", "url": "https://connue.test/shipping", "extrait": ""},
+            {"titre": "V", "url": "https://vide.test/", "extrait": ""},
+            {"titre": "FB", "url": "https://www.facebook.com/x", "extrait": ""},
+            {"titre": "Relais", "url": "https://www.colisexpat.com/fr/dom", "extrait": ""},
+        ]
+
+    def base(self):
+        return FakeBase({"lots_decouverte": [lot()],
+                         "boutiques": [{"id": 7, "nom": "Connue", "url": "https://www.connue.test"}],
+                         "livraisons": [{"boutique_id": 7, "territoire_id": 0, "statut": "confirme"}]})
+
+    def test_lot_reussi(self):
+        b = self.base()
+        res = d.traite_lot(b, lot(), "CLE", recherche=lambda q, c: self.resultats, verifie=faux_verif(self.pages))
+        self.assertEqual(res["statut"], "termine")
+        dec = b.t["decouvertes"]
+        self.assertEqual([x["hote"] for x in dec], ["nouvelle.test"])   # connue = déjà confirmée ; vide = sans preuve ; facebook/relais écartés
+        self.assertEqual(dec[0]["destinations"]["0"]["statut"], "confirme")
+        self.assertEqual(dec[0]["statut"], "a_valider")
+        self.assertEqual(b.t["lots_decouverte"][0]["statut"], "termine")
+        self.assertNotIn("boutiques_ecrites", b.t)
+        self.assertEqual(len(b.t["boutiques"]), 1)      # rien n'est écrit dans l'annuaire
+
+    def test_rapprochement_ajoute_une_destination_a_une_fiche_existante(self):
+        b = self.base()
+        b.t["livraisons"] = []      # la fiche existe mais ne couvre pas encore la Martinique
+        d.traite_lot(b, lot(), "CLE", recherche=lambda q, c: self.resultats, verifie=faux_verif(self.pages))
+        connue = [x for x in b.t["decouvertes"] if x["hote"] == "connue.test"][0]
+        self.assertEqual(connue["boutique_id"], 7)
+
+    def test_cle_absente_message_dans_le_lot(self):
+        b = self.base()
+        res = d.traite_lot(b, lot(), "", recherche=d.serpapi_recherche, verifie=faux_verif(self.pages))
+        self.assertEqual(res["statut"], "erreur")
+        self.assertIn("Clé SerpApi absente", b.t["lots_decouverte"][0]["message"])
+        self.assertNotIn("decouvertes", b.t)
+
+    def test_quota_epuise_en_cours_de_lot(self):
+        b = self.base()
+        appels = []
+        def rech(q, c):
+            appels.append(q)
+            if len(appels) == 2:
+                raise d.ErreurRecherche("quota", "Quota SerpApi épuisé.")
+            return self.resultats
+        res = d.traite_lot(b, lot(), "CLE", recherche=rech, verifie=faux_verif(self.pages))
+        self.assertEqual(res["statut"], "partiel")
+        self.assertIn("Quota SerpApi épuisé", res["message"])
+        self.assertEqual(len(b.t["decouvertes"]), 1)     # ce qui avait été trouvé n'est pas perdu
+
+    def test_erreur_de_recherche_sur_toutes_les_requetes(self):
+        b = self.base()
+        def rech(q, c):
+            raise d.ErreurRecherche("erreur_api", "Erreur SerpApi 500.")
+        res = d.traite_lot(b, lot(), "CLE", recherche=rech, verifie=faux_verif(self.pages))
+        self.assertEqual(res["statut"], "erreur")
+        self.assertIn("Erreur SerpApi 500", res["message"])
+
+    def test_plantage_inattendu_ne_remonte_pas(self):
+        b = self.base()
+        res = d.traite_lot(b, lot(territoire_id="abc"), "CLE", recherche=lambda q, c: [], verifie=faux_verif(self.pages))
+        self.assertEqual(res["statut"], "erreur")
+
+    def test_serpapi_codes_http(self):
+        class R:
+            def __init__(s, code, data): s.status_code, s._d = code, data
+            def json(s): return s._d
+        class S:
+            def __init__(s, r): s.r = r
+            def get(s, *a, **k): return s.r
+        with self.assertRaises(d.ErreurRecherche) as e:
+            d.serpapi_recherche("q", "k", S(R(429, {"error": "Your account has run out of searches."})))
+        self.assertEqual(e.exception.genre, "quota")
+        with self.assertRaises(d.ErreurRecherche) as e:
+            d.serpapi_recherche("q", "k", S(R(401, {"error": "Invalid API key."})))
+        self.assertEqual(e.exception.genre, "cle_absente")
+        ok = d.serpapi_recherche("q", "k", S(R(200, {"organic_results": [{"title": "t", "link": "https://a.test/x", "snippet": "s"}]})))
+        self.assertEqual(ok[0]["url"], "https://a.test/x")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
