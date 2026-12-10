@@ -91,6 +91,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ESSAI_NOTIF: "1"
           ESSAI: ${{ inputs.essai }}
+          DELAI_TOTAL: "1200"
         run: |
           cd robot
           python3 decouvre.py --passage-auto "$ESSAI"

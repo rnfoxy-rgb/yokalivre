@@ -569,7 +569,7 @@ MOTS_SUPPL = ["versand", "lieferung", "versandkosten", "envio", "envío", "spedi
               "配送", "送料", "guide", "help"]
 
 
-def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
+def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site, deduire_local=True):
     """Lit le site officiel et rend un dossier par destination. N'écrit rien."""
     base = site_de(url_site)
     site = SiteClasse(base)
@@ -581,7 +581,7 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
         rap["incidents"].append(f"accueil injoignable ({etat})")
     elif soup.title and soup.title.string:
         rap["nom"] = re.sub(r"\s+", " ", soup.title.string).strip()[:120]
-    local = tid_cible if est_local(tid_cible, rap["nom"], rap["hote"]) else None
+    local = tid_cible if deduire_local and est_local(tid_cible, rap["nom"], rap["hote"]) else None   # deduire_local=False : ni extension (.nc…) ni « à Mayotte » ne servent à déduire une livraison
     rap["local"] = local is not None
     if soup is not None:
         rap["texte_accueil"] = re.sub(r"\s+", " ", soup.get_text(" "))[:4000]
@@ -1280,14 +1280,45 @@ def lit_catalogue(url_site, SiteClasse=Site):
     return []
 
 
+def verifie_strict(url_site, url_serp, tid):
+    """Lecture du passage automatique : une extension de pays (.nc, .re…) ou un « à Mayotte » dans le titre ne déduisent JAMAIS une destination."""
+    return verifie_site(url_site, url_serp, tid, deduire_local=False)
+
+
+AFFIRME = re.compile(
+    r"nous livrons|livr\w+\s+(?:vers|en|au|aux|dans|a)\b|expedi\w+\s+(?:vers|en|au|aux|dans|a)\b|ship(?:s|ping)? to|deliver\w* to|"
+    r"\d+(?:[.,]\d+)?\s?(?:€|eur\b|euros?)")
+GRATUITE = re.compile(r"gratuit|offert|free (?:shipping|delivery)")
+EXCEPTION = re.compile(r"ne s.applique pas|n.est pas (?:applicable|valable|propos)|sauf|except|\bhors\b|exclu|not (?:apply|valid|available)|ne concerne pas")
+
+
+def exception_gratuite(texte_page, extrait):
+    """Vrai si la phrase n'est qu'un élément d'une exception à la gratuité (« La livraison gratuite ne s'applique pas à : DOM-TOM (…) »)
+    et ne dit rien d'affirmatif sur la livraison elle-même."""
+    page, ph = plat(texte_page or ""), plat(extrait or "")
+    i = page.find(ph[:80]) if ph else -1
+    if i < 0 or AFFIRME.search(ph):
+        return False
+    avant = page[max(0, i - 500):i]
+    return bool(GRATUITE.search(avant) and EXCEPTION.search(avant))
+
+
+def lit_page_texte(url, SiteClasse=Site):
+    """Texte de la page de preuve (pour juger le contexte d'une phrase) ; '' si illisible."""
+    site = SiteClasse(site_de(url))
+    etat, html = site.get(url)
+    return BeautifulSoup(html, "html.parser").get_text("\n") if etat == "ok" and html else ""
+
+
 def _resume(dest):
-    return {tid: {"statut": d["statut"], "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:240],
+    return {tid: {"statut": d["statut"], "preuve": propre(d.get("preuve_url")), "extrait": (d.get("extrait") or "")[:400],
+                  "lu_le": d.get("verifie_le") or date.today().isoformat(),
                   "restrictions": list(d.get("restrictions") or []), "alertes": list(d.get("alertes") or [])}
             for tid, d in dest.items() if d.get("statut") in ("confirme", "a_verifier")}
 
 
-def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_site,
-                 budget=None, par_territoire=REQUETES_PAR_TERRITOIRE, catalogue=lit_catalogue,
+def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_strict,
+                 budget=None, par_territoire=REQUETES_PAR_TERRITOIRE, catalogue=lit_catalogue, contexte=lit_page_texte,
                  delai_site=DELAI_SITE, delai_total=DELAI_TOTAL, rejoue=None):
     """Un passage : pour chaque territoire, ses secteurs les moins fournis ; vérification des sites nouveaux ;
     doublons, transporteurs et non-boutiques écartés ; preuves ambiguës laissées « à vérifier ».
@@ -1339,7 +1370,7 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
     doublons = [{"hote": h, "annuaire": (connues.get(h) or par_domaine[domaine(h)])["nom"]}
                 for h in trouves if h in connues or domaine(h) in par_domaine]
     deja = {d["hote"] for d in doublons}
-    propositions, a_verifier, sans_preuve, ecartes, non_lus, controle = [], [], [], [], [], []
+    propositions, a_verifier, sans_preuve, ecartes, non_lus, controle, autres = [], [], [], [], [], [], []
     debut = time.time()
     for h, v in [x for x in trouves.items() if x[0] not in deja][:MAX_CANDIDATS_PASSAGE]:
         reste = delai_total - (time.time() - debut)
@@ -1355,6 +1386,15 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 return rap, None
             if TRANSPORTEUR.search(texte) and not PANIER.search(rap.get("texte_accueil") or ""):
                 return rap, None                       # transporteur : inutile de lire un catalogue
+            pages = {}
+            for t_, d_ in rap["destinations"].items():
+                u_ = d_.get("preuve_url")
+                if d_.get("statut") == "confirme" and u_ and u_ not in pages:
+                    try:
+                        pages[u_] = contexte(u_)
+                    except Exception:                   # noqa: BLE001
+                        pages[u_] = ""
+            rap["_pages"] = pages
             try:
                 return rap, catalogue(site)
             except Exception:                           # noqa: BLE001
@@ -1390,7 +1430,11 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                 if NEGATION_LARGE.search(plat(d.get("extrait") or "")):
                     retrogrades.append((tid, "la phrase exclut la livraison (« ne livrons pas… »)"))
                     continue
-                if not mention_territoire_valide(d.get("extrait") or "", tid):
+                if exception_gratuite((rap.get("_pages") or {}).get(d.get("preuve_url") or "", ""), d.get("extrait") or ""):
+                    d["statut"] = "a_verifier"
+                    d["alertes"] = list(d.get("alertes") or []) + ["simple exception à la gratuité de la livraison : livraison non confirmée"]
+                    retrogrades.append((tid, "la phrase n'est qu'une exception à la gratuité ; le contexte ne confirme pas la livraison"))
+                elif not mention_territoire_valide(d.get("extrait") or "", tid):
                     retrogrades.append((tid, "la phrase ne nomme pas le territoire comme destination (nom de commune ou adresse)"))
                     continue                            # aucune preuve : le territoire n'est pas cité
                 u = d.get("preuve_url") or ""
@@ -1409,7 +1453,10 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
             secteur, src2 = categorie_depuis([v["titre"], v["extrait"], rap.get("nom"), (rap.get("texte_accueil") or "")[:1500]], "accueil")
             src = src2 if secteur else src
         categorie = secteur or "À vérifier"
-        confirmees = [t for t, d in dest.items() if d["statut"] == "confirme"]
+        cherches = set(v["territoires"])                # territoires réellement demandés pour CE site (par requête)
+        confirmees = [t for t, d in dest.items() if d["statut"] == "confirme" and t in cherches]
+        a_verif_cherches = [t for t, d in dest.items() if t in cherches]
+        ailleurs = sorted(t for t, d in dest.items() if t not in cherches)
         if avant or retrogrades:
             controle.append({"hote": h, "nom": nom_lu, "avant": _resume(avant), "apres": _resume(dest),
                              "retrogrades": [{"territoire": t, "motif": m} for t, m in retrogrades]})
@@ -1418,13 +1465,19 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
                                 + (" (preuve écartée : " + retrogrades[0][1] + ")" if retrogrades else "")})
             continue
         fiche = {"hote": h, "site": v["site"], "nom": nom_lu, "requetes": v["requetes"], "secteur": categorie,
+                 "recherche": sorted(cherches), "ailleurs": ailleurs,
                  "secteur_source": (src if secteur else "doute : " + str(src)),
                  "origine": rap.get("expedition_depuis") or "", "trouvee_pour": sorted(v["territoires"]),
                  "destinations": _resume(dest)}
-        (propositions if confirmees else a_verifier).append(fiche)
+        if confirmees:
+            propositions.append(fiche)
+        elif a_verif_cherches:
+            a_verifier.append(fiche)
+        else:
+            autres.append(fiche)                        # livraison vue seulement vers un autre territoire : signalée, jamais comptée
     return {"territoires": list(territoires), "plan": plan, "bilan": bilan, "notes": notes, "requetes_lancees": budget.utilisees,
             "plafond": budget.maximum, "sites_trouves": len(trouves), "doublons": doublons, "ecartes": ecartes,
-            "propositions": propositions, "a_verifier": a_verifier, "sans_preuve": sans_preuve, "non_lus": non_lus,
+            "propositions": propositions, "a_verifier": a_verifier, "autres_territoires": autres, "sans_preuve": sans_preuve, "non_lus": non_lus,
             "controle": controle, "delais": {"site": delai_site, "total": delai_total, "duree": round(time.time() - debut, 1)},
             "couverture": {tid: cov[tid]["total"] for tid in NOMS}}
 
@@ -1448,6 +1501,22 @@ def rapport_markdown(res, avant=None, apres=None):
     out.append("## Secteurs interrogés (les moins fournis de l'annuaire)")
     for p in res["plan"]:
         out.append(f"- {NOMS[p['territoire']]['fr'][0]} · {p['secteur']} ({p['couverts']} confirmée(s) aujourd'hui) : `{p['q']}`")
+    out += ["", "## Confirmations par territoire recherché (phrase exacte, URL, date de lecture)"]
+    for tid in res["territoires"]:
+        out.append(f"### {NOMS[tid]['fr'][0]}")
+        n = 0
+        for f in res["propositions"]:
+            d = f["destinations"].get(tid)
+            if d and d["statut"] == "confirme":
+                n += 1
+                out.append(f"- {f['hote']} — « {_cellule(d['extrait'])} » — {d['preuve']} — lu le {d.get('lu_le', '')}")
+        if not n:
+            out.append("Aucune confirmation.")
+    if res.get("autres_territoires") or any(f.get("ailleurs") for f in res["propositions"] + res["a_verifier"]):
+        out += ["", "## Livraisons vues vers d'autres territoires (non comptées pour la recherche)"]
+        for f in res.get("autres_territoires", []) + [x for x in res["propositions"] + res["a_verifier"] if x.get("ailleurs")]:
+            noms = ", ".join(f"{NOMS[t]['fr'][0]} ({f['destinations'][t]['statut']})" for t in f["ailleurs"])
+            out.append(f"- {f['hote']} : {noms}")
     for titre, liste in (("Nouvelles boutiques proposées (au moins une destination confirmée)", res["propositions"]),
                          ("Preuves ambiguës : à vérifier", res["a_verifier"])):
         out += ["", f"## {titre}"]

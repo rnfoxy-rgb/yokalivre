@@ -659,6 +659,7 @@ class CorrectionsPasseAuto(unittest.TestCase):
             nom, accueil, dest = sites[d.hote(site)]
             return {"nom": nom, "texte_accueil": accueil, "expedition_depuis": "", "destinations": dest}
         cat = (lambda u: (catalogues or {}).get(d.hote(u), []))
+        kw.setdefault("contexte", lambda u: "")
         rej = [{"url": "https://" + h + "/", "titre": sites[h][0], "extrait": "", "territoires": [5]} for h in sites]
         return d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=verifie, catalogue=cat, rejoue=rej, **kw)
 
@@ -738,3 +739,60 @@ class CorrectionsPasseAuto(unittest.TestCase):
         res = self.lance({"w.fr": ("Warm", "ajouter au panier", neg)})
         self.assertEqual(res["propositions"], [])
         self.assertIn("exclut", res["controle"][0]["retrogrades"][0]["motif"])
+
+
+class TerritoireParRequete(unittest.TestCase):
+    ANN = ([{"id": 1, "nom": "X", "url": "https://x.fr", "categories": ["Beauté"]}], [])
+
+    def dest(self, tid, phrase, url, statut="confirme"):
+        return {tid: {"statut": statut, "preuve_url": url, "extrait": phrase, "restrictions": [], "alertes": [], "verifie_le": "2026-12-10"}}
+
+    def test_territoire_de_la_requete_conserve_et_autre_territoire_non_compte(self):
+        # trouvé par la requête Saint-Martin ; la page ne confirme que la Nouvelle-Calédonie
+        v = lambda site, url, tid: {"nom": "S", "texte_accueil": "x", "expedition_depuis": "",
+                                    "destinations": self.dest(9, "Nous livrons en Nouvelle-Calédonie sous 15 jours", "https://s.fr/livraison")}
+        rej = [{"url": "https://s.fr/", "territoires": [5]}]
+        res = d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=v, catalogue=lambda u: [], contexte=lambda u: "", rejoue=rej)
+        self.assertEqual(res["propositions"], [])
+        self.assertEqual([x["hote"] for x in res["autres_territoires"]], ["s.fr"])
+        md = d.rapport_markdown(res)
+        self.assertIn("non comptées", md)
+        self.assertIn("Nouvelle-Calédonie (confirme)", md)
+        sec = md.split("### Saint-Martin")[1].split("### Nouvelle-Calédonie")[0]
+        self.assertIn("Aucune confirmation", sec)
+
+    def test_extension_nc_ne_deduit_jamais_une_destination(self):
+        class Faux:
+            def __init__(self, base): self.base = base
+            def get(self, url, json_attendu=False):
+                if url.endswith("/"):
+                    return ("ok", "<html><title>Boutique Nouméa</title><body><p>Livraison sur toute la Grande-Terre.</p></body></html>")
+                return ("http404", None)
+        r = d.verifie_site("https://boutique.nc", None, 9, SiteClasse=Faux)                    # comportement historique (robot de lots)
+        r2 = d.verifie_site("https://boutique.nc", None, 9, SiteClasse=Faux, deduire_local=False)
+        self.assertEqual(r["destinations"][9]["statut"], "confirme")                           # déduit de l'extension : ancien comportement
+        self.assertNotEqual(r2["destinations"][9]["statut"], "confirme")                       # passage auto : jamais
+
+    def test_exception_a_la_gratuite_reste_a_verifier(self):
+        page = ("La livraison gratuite à partir de 100 € est proposée uniquement pour certaines destinations. Elle ne s'applique pas notamment aux destinations suivantes :\n"
+                "DOM-TOM (Réunion, Guadeloupe, Martinique, Saint-Martin…)\nPays hors UE\n")
+        phrase = "DOM-TOM (Réunion, Guadeloupe, Martinique, Saint-Martin…)"
+        self.assertTrue(d.exception_gratuite(page, phrase))
+        self.assertFalse(d.exception_gratuite(page, "Nous livrons à Saint-Martin pour 17,50 €"))
+        self.assertFalse(d.exception_gratuite("Livraison dans les DOM-TOM (Saint-Martin) : 17,50 €", "Livraison dans les DOM-TOM (Saint-Martin)"))
+        v = lambda site, url, tid: {"nom": "R", "texte_accueil": "ajouter au panier", "expedition_depuis": "",
+                                    "destinations": self.dest(5, phrase, "https://r.fr/pages/livraisons")}
+        rej = [{"url": "https://r.fr/", "territoires": [5]}]
+        res = d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=v, catalogue=lambda u: [], contexte=lambda u: page, rejoue=rej)
+        self.assertEqual(res["propositions"], [])
+        self.assertEqual([x["hote"] for x in res["a_verifier"]], ["r.fr"])
+
+    def test_phrase_url_et_date_conservees(self):
+        ph = "Nous livrons à Saint-Martin sous 10 jours, frais de port 20 EUR."
+        v = lambda site, url, tid: {"nom": "R", "texte_accueil": "ajouter au panier", "expedition_depuis": "",
+                                    "destinations": self.dest(5, ph, "https://r.fr/pages/livraison")}
+        res = d.passage_auto([5, 9], "", annuaire=self.ANN, verifie=v, catalogue=lambda u: [], contexte=lambda u: "", rejoue=[{"url": "https://r.fr/", "territoires": [5]}])
+        c = res["propositions"][0]["destinations"][5]
+        self.assertEqual((c["extrait"], c["preuve"], c["lu_le"]), (ph, "https://r.fr/pages/livraison", "2026-12-10"))
+        self.assertIn(ph, d.rapport_markdown(res))
+        self.assertIn("lu le 2026-12-10", d.rapport_markdown(res))
