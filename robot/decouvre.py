@@ -475,8 +475,8 @@ def verifie_site(url_site, url_serp, tid_cible, SiteClasse=Site):
             tag.decompose()
         txt = s.get_text("\n")
         textes.append(txt)
-        if os.environ.get('DECOUVRE_APERCU') and 'Martinique' in txt:
-            k = txt.index('Martinique')
+        if os.environ.get('DECOUVRE_APERCU') and re.search(r'martinique', txt, re.I):
+            k = re.search(r'martinique', txt, re.I).start()
             rap.setdefault('apercu', []).append(repr(txt[max(0, k - 400):k + 60]))
         rap["pages_lues"].append(u)
         res, ge, gv = analyse_texte(txt, menus, u, rap["hote"], selections.get(u))
