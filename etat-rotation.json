@@ -11,12 +11,39 @@
    "Santé"
   ]
  },
- "passages": [],
+ "passages": [
+  {
+   "a_verifier": 5,
+   "confirmees": {},
+   "credits": 6,
+   "date": "2026-12-11",
+   "duree_lectures_s": 460.5,
+   "non_lus": 1,
+   "numero": 1,
+   "requetes": 6,
+   "secteurs": {
+    "10": [
+     "Loisirs",
+     "Moto",
+     "Nautique"
+    ],
+    "6": [
+     "Moto",
+     "Nautique",
+     "Pneus"
+    ]
+   },
+   "territoires": [
+    6,
+    10
+   ]
+  }
+ ],
  "programme": {
   "ecart_mini_jours": 5,
   "max_passages": 4,
   "max_requetes": 24
  },
- "total_requetes": 0,
+ "total_requetes": 6,
  "verif_ecriture": "2026-12-10T19:15:24.169368+00:00"
 }
