@@ -18,6 +18,10 @@ on:
         default: "inscriptions"
         type: choice
         options: ["inscriptions", "tri", "recherche", "audit", "extrait", "decouverte", "verifie", "domtom", "decouverte_essai", "decouverte_auto", "decouverte_rejeu"]
+      ajout_auto:
+        description: "Ajout automatique des boutiques à preuve confirmée (decouverte_auto seulement ; « oui » = écrit dans la base, 3 ajouts max). Par défaut : non."
+        required: false
+        default: "non"
       essai:
         description: "Essai à blanc (rien n'est écrit) : URL|page livraison|mots-clés|territoires — vide = traitement normal ; en mode decouverte_auto : numéros de territoires (ex. 5,9), vide = rotation"
         required: false
@@ -96,6 +100,8 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ESSAI_NOTIF: "0"
+          AJOUT_AUTO: ${{ inputs.ajout_auto == 'oui' && '1' || '0' }}
+          SUPABASE_SERVICE_KEY: ${{ inputs.ajout_auto == 'oui' && secrets.SUPABASE_SERVICE_KEY || '' }}
           ESSAI: ${{ inputs.essai }}
           DELAI_TOTAL: "1200"
         run: |

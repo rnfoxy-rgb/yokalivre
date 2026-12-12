@@ -1837,6 +1837,13 @@ def main():
         apres = compte_serpapi(cle) if cle else None
         res["serpapi"] = {"avant": avant, "apres": apres}
         rapport = rapport_markdown(res, avant, apres)
+        cle_ecriture = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
+        if os.environ.get("AJOUT_AUTO", "") == "1" and cle_ecriture:      # DÉSACTIVÉ par défaut : seulement sur ordre explicite (workflow, entrée ajout_auto = oui)
+            import ajout_auto
+            from demandes import Base
+            sortie_ajouts = ajout_auto.ajoute_boutiques(res, Base(cle_ecriture))
+            res["ajouts_auto"] = sortie_ajouts
+            rapport += "\n\n" + ajout_auto.texte(sortie_ajouts)
         os.makedirs("sortie", exist_ok=True)
         with open("sortie/rapport-decouverte.md", "w", encoding="utf-8") as f:
             f.write(rapport)

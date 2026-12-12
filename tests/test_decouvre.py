@@ -917,3 +917,40 @@ class PassagePays(unittest.TestCase):
         self.assertEqual(len(vues), 6)
         self.assertEqual(vues[0][1]["gl"], "us")
         self.assertEqual(vues[2][1]["gl"], "de")
+
+
+class AjoutAuto(unittest.TestCase):
+    def prop(self, **kw):
+        f = {"hote": "outils-pro.fr", "site": "https://outils-pro.fr", "nom": "Outils Pro", "secteur": "Outillage",
+             "secteur_source": "catalogue", "origine": "", "recherche": [3],
+             "destinations": {3: {"statut": "confirme", "preuve": "https://outils-pro.fr/livraison",
+                                   "extrait": "Nous livrons à La Réunion", "alertes": [], "restrictions": []}}}
+        f.update(kw)
+        return f
+
+    def test_ajoute_si_tous_les_criteres(self):
+        import ajout_auto as a
+        base = FakeBase({"boutiques": [{"nom": "Autre", "url": "https://autre.fr/"}]})
+        s = a.ajoute_boutiques({"propositions": [self.prop()]}, base)
+        self.assertEqual(len(s["ajoutees"]), 1)
+        self.assertEqual(base.t["boutiques"][1]["pays"], "France")
+        self.assertEqual(base.t["livraisons"][0]["statut"], "confirme")
+        self.assertIn("delete from boutiques", a.retour_arriere_sql(s["ajoutees"]))
+
+    def test_refus_doute(self):
+        import ajout_auto as a
+        for kw in ({"secteur_source": "doute : accueil"}, {"secteur": "À vérifier"}, {"hote": "outils-pro.com", "site": "https://outils-pro.com"},
+                   {"destinations": {3: {"statut": "confirme", "preuve": "p", "extrait": "e", "alertes": ["x"]}}},
+                   {"destinations": {3: {"statut": "a_verifier", "preuve": "p", "extrait": "e", "alertes": []}}}):
+            base = FakeBase({"boutiques": []})
+            s = a.ajoute_boutiques({"propositions": [self.prop(**kw)]}, base)
+            self.assertEqual(s["ajoutees"], [], kw)
+            self.assertEqual(base.t.get("boutiques"), [])
+
+    def test_plafond_et_doublon(self):
+        import ajout_auto as a
+        base = FakeBase({"boutiques": [{"nom": "Existe", "url": "https://deja.fr/"}]})
+        props = [self.prop(hote=f"s{i}.fr", site=f"https://s{i}.fr", nom=f"S{i}") for i in range(5)] + [self.prop(hote="deja.fr", site="https://deja.fr", nom="Deja")]
+        s = a.ajoute_boutiques({"propositions": props}, base)
+        self.assertEqual(len(s["ajoutees"]), 3)
+        self.assertEqual(len(s["refusees"]), 3)
