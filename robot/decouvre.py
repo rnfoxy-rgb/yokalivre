@@ -160,11 +160,11 @@ class ErreurRecherche(Exception):
         self.message = message
 
 
-def serpapi_recherche(q, cle, session=requests):
+def serpapi_recherche(q, cle, session=requests, **extra):
     if not cle:
         raise ErreurRecherche("cle_absente", "Clé SerpApi absente (secret SERPAPI_KEY du dépôt GitHub) : aucune recherche lancée.")
     try:
-        r = session.get(SERPAPI, params={"engine": "google", "q": q, "num": 10, "api_key": cle}, timeout=40)
+        r = session.get(SERPAPI, params={"engine": "google", "q": q, "num": 10, "api_key": cle, **extra}, timeout=40)
     except Exception as e:
         raise ErreurRecherche("reseau", f"SerpApi injoignable ({type(e).__name__}).")
     try:
@@ -1195,6 +1195,28 @@ class Budget:
         return f
 
 
+
+PAYS_RECHERCHE = {   # code -> (nom, langue, paramètres Google, modèle de requête) ; passage « pays » : boutiques étrangères qui livrent les territoires
+    "us": ("États-Unis", "en", {"gl": "us", "hl": "en"}, 'online store "shipping to" "{n}" shipping rates'),
+    "de": ("Allemagne", "de", {"gl": "de", "hl": "de"}, 'Online-Shop "Versand nach" "{n}" Versandkosten'),
+    "gb": ("Royaume-Uni", "en", {"gl": "uk", "hl": "en"}, 'online shop "delivery to" "{n}" delivery charges'),
+}
+TERRITOIRES_PAYS = {"us": [0, 3], "de": [1, 2], "gb": [1, 4]}   # deux territoires par pays, une requête chacun
+
+
+def plan_pays(codes):
+    """[{territoire, secteur, q, extra}] : une requête par (pays, territoire), dans la langue du pays. Aucune requête lancée ici."""
+    plan = []
+    for c in codes:
+        if c not in PAYS_RECHERCHE:
+            continue
+        nom, lg, extra, modele = PAYS_RECHERCHE[c]
+        for tid in TERRITOIRES_PAYS[c]:
+            n = (NOMS[tid].get(lg) or NOMS[tid]["fr"])[0]
+            plan.append({"territoire": tid, "secteur": f"Pays : {nom}", "q": modele.format(n=n), "extra": extra, "couverts": 0})
+    return plan
+
+
 def compte_serpapi(cle, session=requests):
     """Recherches restantes sur le compte (point d'accès « account » : ne consomme aucune recherche)."""
     try:
@@ -1344,7 +1366,7 @@ def _resume(dest):
 
 def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_recherche, verifie=verifie_strict,
                  budget=None, par_territoire=REQUETES_PAR_TERRITOIRE, catalogue=lit_catalogue, contexte=lit_page_texte, historique=None,
-                 delai_site=DELAI_SITE, delai_total=DELAI_TOTAL, rejoue=None):
+                 delai_site=DELAI_SITE, delai_total=DELAI_TOTAL, rejoue=None, requetes_pays=None):
     """Un passage : pour chaque territoire, ses secteurs les moins fournis ; vérification des sites nouveaux ;
     doublons, transporteurs et non-boutiques écartés ; preuves ambiguës laissées « à vérifier ».
     `rejoue` = liste d'adresses déjà trouvées [{url, titre, extrait, territoires}] : aucune requête SerpApi.
@@ -1373,6 +1395,21 @@ def passage_auto(territoires, cle_serpapi, annuaire=None, recherche=serpapi_rech
             for tid in x.get("territoires") or [territoires[0]]:
                 ajoute(x["url"], x.get("titre"), x.get("extrait"), tid, "(rejeu)")
         notes.append(f"Rejeu : {len(trouves)} adresses lues dans le fichier, 0 requête SerpApi.")
+    elif requetes_pays:
+        for item in requetes_pays:
+            plan.append({k: item[k] for k in ("territoire", "secteur", "q", "couverts")})
+            if arret:
+                continue
+            extra = item.get("extra") or {}
+            try:
+                liste = budget.enveloppe(lambda q, c, e=extra: recherche(q, c, **e) if e else recherche(q, c))(item["q"], cle_serpapi)
+            except ErreurRecherche as e:
+                notes.append(f"{item['q']} → {e.message}")
+                if e.genre in ("cle_absente", "quota", "budget"):
+                    arret = True
+                continue
+            nouveaux = sum(1 for x in liste if ajoute(x["url"], x.get("titre"), x.get("extrait"), item["territoire"], item["q"]))
+            bilan.append({"q": item["q"], "territoire": item["territoire"], "secteur": item["secteur"], "resultats": len(liste), "nouveaux": nouveaux})
     else:
         for tid in territoires:
             nom = NOMS[tid]["fr"][0]
@@ -1770,10 +1807,11 @@ def main():
         boutiques, livraisons = lit_annuaire()
         cov = couverture(boutiques, livraisons)
         arg = a[1] if len(a) > 1 else ""
-        forces = [int(x) for x in re.findall(r"\d+", arg) if int(x) in NOMS]
+        codes_pays = [x for x in re.findall(r"[a-z]{2}", arg.split(":", 1)[1])] if arg.startswith("pays:") else []
+        forces = [int(x) for x in re.findall(r"\d+", arg) if int(x) in NOMS] if not codes_pays else []
         fichier_etat = os.environ.get("ETAT_FICHIER", "").strip()
         etat = etat_lire(fichier_etat) if fichier_etat else None
-        programme = bool(etat is not None and not forces)          # rotation + plafonds + enregistrement ; un lancement forcé n'enregistre rien
+        programme = bool(etat is not None and not forces and not codes_pays)          # rotation + plafonds + enregistrement ; un lancement forcé n'enregistre rien
         historique = etat_historique(etat) if etat is not None else None
         if arg.strip() == "plan":                                  # essai sans requête : plan de rotation + preuve que l'état peut s'écrire
             ok, raison = programme_autorise(etat)
@@ -1789,8 +1827,12 @@ def main():
             if not ok:
                 print(raison, "Aucune requête lancée.")
                 return
-        territoires = forces or choisir_territoires(cov, etat_passes_par_territoire(etat) if etat is not None else None)
-        res = passage_auto(territoires, cle, annuaire=(boutiques, livraisons), budget=Budget(), historique=historique,
+        plan_p = plan_pays(codes_pays) if codes_pays else None
+        if codes_pays and not plan_p:
+            print("Aucun pays reconnu dans", arg, ": rien lancé.")
+            return
+        territoires = sorted({x["territoire"] for x in plan_p}) if plan_p else (forces or choisir_territoires(cov, etat_passes_par_territoire(etat) if etat is not None else None))
+        res = passage_auto(territoires, cle, annuaire=(boutiques, livraisons), budget=Budget(), historique=historique, requetes_pays=plan_p,
                            delai_site=int(os.environ.get("DELAI_SITE", DELAI_SITE)), delai_total=int(os.environ.get("DELAI_TOTAL", DELAI_TOTAL)))
         apres = compte_serpapi(cle) if cle else None
         res["serpapi"] = {"avant": avant, "apres": apres}

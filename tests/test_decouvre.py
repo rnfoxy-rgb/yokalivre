@@ -896,3 +896,24 @@ class CategorieNautique(unittest.TestCase):
         cov = {"total": 24, "par": {c: 5 for c in d.TERMES_SECTEUR if c != "Nautique"}}
         self.assertEqual(d.secteurs_peu_fournis(cov, set(), 3, {})[0][0], "Nautique")        # 0 boutique : cherché en premier
         self.assertNotEqual(d.secteur_de("Pièces moto et pneus"), "Nautique")
+
+
+class PassagePays(unittest.TestCase):
+    def test_plan_six_requetes_langue_du_pays(self):
+        p = d.plan_pays(["us", "de", "gb"])
+        self.assertEqual(len(p), 6)
+        self.assertTrue(all(len(x["q"]) > 10 and x["extra"].get("gl") for x in p))
+        self.assertIn("Versand nach", [x for x in p if x["secteur"] == "Pays : Allemagne"][0]["q"])
+        self.assertIn("shipping to", p[0]["q"])
+        self.assertEqual(d.plan_pays(["xx"]), [])
+
+    def test_passage_lance_au_plus_six_requetes_avec_parametres_pays(self):
+        vues = []
+
+        def faux(q, cle, **extra):
+            vues.append((q, extra))
+            return []
+        res = d.passage_auto([0], "k", annuaire=([], []), recherche=faux, requetes_pays=d.plan_pays(["us", "de", "gb", "us"]))
+        self.assertEqual(len(vues), 6)
+        self.assertEqual(vues[0][1]["gl"], "us")
+        self.assertEqual(vues[2][1]["gl"], "de")
