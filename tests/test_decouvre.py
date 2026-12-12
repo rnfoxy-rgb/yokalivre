@@ -904,7 +904,7 @@ class PassagePays(unittest.TestCase):
         self.assertEqual(len(p), 6)
         self.assertTrue(all(len(x["q"]) > 10 and x["extra"].get("gl") for x in p))
         self.assertIn("Versand nach", [x for x in p if x["secteur"] == "Pays : Allemagne"][0]["q"])
-        self.assertIn("shipping to", p[0]["q"])
+        self.assertIn("ships to", p[0]["q"])
         self.assertEqual(d.plan_pays(["xx"]), [])
 
     def test_passage_lance_au_plus_six_requetes_avec_parametres_pays(self):

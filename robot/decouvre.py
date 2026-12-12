@@ -1197,9 +1197,9 @@ class Budget:
 
 
 PAYS_RECHERCHE = {   # code -> (nom, langue, paramètres Google, modèle de requête) ; passage « pays » : boutiques étrangères qui livrent les territoires
-    "us": ("États-Unis", "en", {"gl": "us", "hl": "en"}, 'online store "shipping to" "{n}" shipping rates'),
-    "de": ("Allemagne", "de", {"gl": "de", "hl": "de"}, 'Online-Shop "Versand nach" "{n}" Versandkosten'),
-    "gb": ("Royaume-Uni", "en", {"gl": "uk", "hl": "en"}, 'online shop "delivery to" "{n}" delivery charges'),
+    "us": ("États-Unis", "en", {"gl": "us", "hl": "en"}, '"add to cart" "ships to" "{n}" -parcel -courier -forwarding -"shipping calculator"'),
+    "de": ("Allemagne", "de", {"gl": "de", "hl": "de"}, '"in den Warenkorb" "Versand nach" "{n}" -paket -spedition -versandrechner'),
+    "gb": ("Royaume-Uni", "en", {"gl": "uk", "hl": "en"}, '"add to basket" "delivery to" "{n}" -parcel -courier -forwarding'),
 }
 TERRITOIRES_PAYS = {"us": [0, 3], "de": [1, 2], "gb": [1, 4]}   # deux territoires par pays, une requête chacun
 
