@@ -1200,8 +1200,12 @@ PAYS_RECHERCHE = {   # code -> (nom, langue, paramètres Google, modèle de requ
     "us": ("États-Unis", "en", {"gl": "us", "hl": "en"}, '"add to cart" "ships to" "{n}" -parcel -courier -forwarding -"shipping calculator"'),
     "de": ("Allemagne", "de", {"gl": "de", "hl": "de"}, '"in den Warenkorb" "Versand nach" "{n}" -paket -spedition -versandrechner'),
     "gb": ("Royaume-Uni", "en", {"gl": "uk", "hl": "en"}, '"add to basket" "delivery to" "{n}" -parcel -courier -forwarding'),
+    "be": ("Belgique", "fr", {"gl": "be", "hl": "fr"}, '"ajouter au panier" "livraison" "{n}" -colis -transporteur -relais -"suivi de colis"'),
+    "ch": ("Suisse", "fr", {"gl": "ch", "hl": "fr"}, '"ajouter au panier" "livraison" "{n}" -colis -transporteur -relais -"suivi de colis"'),
+    "ca": ("Canada", "fr", {"gl": "ca", "hl": "fr"}, '"ajouter au panier" "livraison" "{n}" -colis -transporteur -relais -"suivi de colis"'),
+    "lu": ("Luxembourg", "fr", {"gl": "lu", "hl": "fr"}, '"ajouter au panier" "livraison" "{n}" -colis -transporteur -relais -"suivi de colis"'),
 }
-TERRITOIRES_PAYS = {"us": [0, 3], "de": [1, 2], "gb": [1, 4]}   # deux territoires par pays, une requête chacun
+TERRITOIRES_PAYS = {"us": [0, 3], "de": [1, 2], "gb": [1, 4], "be": [0, 3], "ch": [1, 3], "ca": [0], "lu": [1]}   # deux territoires par pays, une requête chacun
 
 
 def plan_pays(codes):

@@ -14,7 +14,7 @@ MAX_AJOUTS = 3
 
 PAYS_TLD = {"fr": "France", "de": "Allemagne", "uk": "Royaume-Uni", "es": "Espagne", "it": "Italie",
             "nl": "Pays-Bas", "be": "Belgique", "ch": "Suisse", "jp": "Japon", "ca": "Canada", "pt": "Portugal",
-            "at": "Autriche", "ie": "Irlande", "pl": "Pologne", "se": "Suède", "dk": "Danemark", "au": "Australie"}
+            "at": "Autriche", "lu": "Luxembourg", "ie": "Irlande", "pl": "Pologne", "se": "Suède", "dk": "Danemark", "au": "Australie"}
 LIEUX = {"france": "France", "germany": "Allemagne", "deutschland": "Allemagne", "united kingdom": "Royaume-Uni",
          "uk": "Royaume-Uni", "usa": "États-Unis", "united states": "États-Unis", "japan": "Japon",
          "canada": "Canada", "spain": "Espagne", "italy": "Italie", "netherlands": "Pays-Bas", "belgium": "Belgique"}
