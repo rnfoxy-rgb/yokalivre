@@ -1,0 +1,108 @@
+/* ===================================================================
+   Accueil en deux colonnes (maquette de décembre 2026).
+   En-tête blanc, panneau de recherche bleu nuit à gauche, fiches à
+   droite. Chargé après style.css : il ne fait que surcharger.
+   =================================================================== */
+:root{--nuit:#0C2747;--nuit-2:#143B60;--champ:#1F4A75;--champ-bord:#4E7FA8;--page-m:#EEF4FA}
+body{background:var(--page-m)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---- en-tête blanc ---- */
+header.haut{background:#fff;color:var(--nuit);padding:0;border-bottom:1px solid #D5E1EC}
+.haut-in{width:min(96%,1240px);margin:0 auto;display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
+.haut .brand{font:italic 900 clamp(28px,3.4vw,38px)/1 var(--police-logo);color:var(--nuit);letter-spacing:-.02em}
+.haut .brand span{color:#1BCDB9}
+.haut .brand i{color:#FFB400}
+.haut-nav{display:flex;gap:30px}
+.haut-nav a{color:var(--nuit);text-decoration:none;font-weight:500;font-size:1.05rem;padding:8px 2px}
+.haut-nav a:hover{text-decoration:underline}
+
+/* ---- deux colonnes ---- */
+.page{width:min(96%,1240px);margin:28px auto 40px;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:36px;align-items:start}
+.colonne{min-width:0}
+
+/* ---- panneau de recherche ---- */
+.panneau{display:flex;flex-direction:column;background:var(--nuit);color:#fff;border-radius:22px;padding:22px 22px 24px;
+  position:sticky;top:16px;min-height:min(840px,calc(100vh - 32px));box-shadow:0 10px 30px rgba(12,39,71,.18)}
+.pn-titre{margin:0 0 10px;font-size:1.9rem;font-weight:800;letter-spacing:-.02em;color:#fff}
+.pn-champ{margin:0 0 6px}
+.pn-champ label,.affiner summary{display:block;font-weight:700;font-size:1.02rem;margin:10px 0 6px;color:#fff}
+.panneau input[type=search],.panneau .sel-bouton,.panneau select{width:100%;background:var(--champ);border:1px solid var(--champ-bord);
+  color:#fff;border-radius:12px;min-height:50px;padding:12px 14px;font-size:1.05rem}
+.panneau input[type=search]::placeholder{color:#B9CCE0}
+.panneau input[type=search]:focus,.panneau .sel-bouton:focus-visible,.panneau select:focus-visible{outline:2px solid #58E8D6;outline-offset:2px}
+.panneau .sel-nat{position:relative}
+.panneau .sel-nat select{appearance:none;-webkit-appearance:none;padding-right:38px;
+  background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);
+  background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+.panneau .sel-nat option,.panneau .sel-nat optgroup{color:#0A2343;background:#fff}
+.panneau .sel-fleche{right:16px}
+.panneau .sel-liste{color:#0A2343;background:#fff}
+.affiner{margin:0}
+.affiner summary{list-style:none;cursor:default;display:none}
+.affiner summary::-webkit-details-marker{display:none}
+.panneau .coche{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:.95rem;font-weight:500;color:#fff;cursor:pointer}
+.panneau .coche input{width:22px;height:22px;flex:none;margin:0;accent-color:#58E8D6}
+.panneau #chercher{margin-top:16px;background:#12E3CC;border-color:#12E3CC;color:#062B33;font-size:1.3rem;font-weight:800;
+  min-height:56px;border-radius:12px;display:block;width:100%}
+.panneau #chercher:hover{background:#4EF0DD}
+.globe-panneau{display:block;width:min(74%,260px);height:auto;margin:auto auto 0;padding-top:22px}
+
+/* ---- titre et fiches à droite ---- */
+.colonne #resume{margin:0 0 6px}
+.titre-liste{margin:2px 0 0;font-size:clamp(1.7rem,3vw,2.45rem);font-weight:800;letter-spacing:-.025em;color:var(--nuit);line-height:1.15}
+.titre-liste svg{display:none}
+.sous-titre{margin:4px 0 0;font-size:1.35rem;color:#59677A}
+.colonne #resume .compte{margin:6px 0 0;font-size:.95rem;color:#59677A}
+.colonne #resume:not(:empty)::after{content:"";display:block;height:1px;background:#C9D6E3;margin:16px 0 4px}
+
+.colonne article{grid-template-columns:auto minmax(0,1fr) auto;gap:0;align-items:stretch;padding:18px 22px;border-radius:16px;
+  background:#fff;border:1px solid #E1EAF2;box-shadow:0 2px 8px rgba(12,39,71,.06);margin:16px 0}
+.colonne article>.vignette{align-self:center;margin-right:20px;border-radius:12px}
+.colonne article>.vignette{width:clamp(72px,7vw,100px);height:clamp(72px,7vw,98px);font-size:clamp(1.5rem,2.4vw,2.3rem)}
+.colonne article>.corps{border-left:1px solid #DDE6EF;padding:2px 20px}
+.colonne article h2{font-size:clamp(1.4rem,2.2vw,1.9rem);font-weight:800;letter-spacing:-.02em;color:var(--nuit)}
+.colonne .bloc-action{border-left:1px solid #DDE6EF;padding:0 0 0 20px;align-items:center;justify-content:center;gap:12px;min-width:210px;max-width:250px;text-align:center}
+.colonne .bloc-action .primaire{background:var(--nuit);border-color:var(--nuit);border-radius:10px;font-size:1.05rem;min-height:50px;padding:12px 22px}
+.colonne .bloc-action .primaire:hover{background:#17406F}
+.colonne .bloc-action .avis,.colonne .bloc-action button:not(.primaire){background:none;border:0;padding:2px;color:#1331C9;
+  text-decoration:underline;font-size:1.02rem;font-weight:400}
+.colonne .ligne-source{font-size:.98rem}
+.colonne .source{color:#1331C9;border-bottom-color:#1331C9}
+.colonne .conditions{color:#1F2B3A;font-size:.98rem}
+
+.voir-categorie{display:inline-block;margin:10px 0 14px 4px;font-size:1.15rem;font-weight:500;color:#1331C9}
+
+/* ---- sections annexes ---- */
+.colonne .essai{margin:0 0 14px}
+.colonne:has(#resume:not(:empty)) .essai{display:none}
+.page:has(.accueil) .regle{display:none}
+.colonne .accueil{padding-top:6px}
+.colonne .regle{margin-top:22px}
+.colonne .presentation{margin-top:16px;font-size:.9rem;color:#475C70}
+
+/* ---- tablette et téléphone ---- */
+@media(max-width:1060px){
+  .colonne article{grid-template-columns:auto minmax(0,1fr);row-gap:14px}
+  .colonne .bloc-action{grid-column:1/-1;border-left:0;border-top:1px solid #DDE6EF;padding:14px 0 0;min-width:0}
+  .colonne .bloc-action .primaire{width:100%;justify-content:center}
+}
+@media(max-width:860px){
+  .page{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:16px}
+  .panneau{position:static;min-height:0;padding:16px 16px 18px;border-radius:18px}
+  .pn-titre{font-size:1.4rem;margin-bottom:2px}
+  .panneau #chercher{order:4;margin-top:12px;min-height:52px;font-size:1.15rem}
+  .affiner{order:5;margin-top:10px}
+  .affiner summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin:0;padding:12px 4px 4px;
+    border-top:1px solid #2C5580;font-size:1rem}
+  .affiner summary::after{content:"";width:8px;height:8px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg);margin-right:6px;transition:transform .15s}
+  .affiner[open] summary::after{transform:rotate(-135deg)}
+  .globe-panneau{display:none}
+  .haut-in{min-height:58px}
+  .haut-nav{gap:16px}
+  .haut-nav a{font-size:.95rem}
+  .colonne article{padding:14px}
+  .colonne article>.vignette{width:60px;height:60px;font-size:1.3rem;margin-right:14px;align-self:start}
+  .colonne article>.corps{padding:0 0 0 14px}
+  .sous-titre{font-size:1.05rem}
+}

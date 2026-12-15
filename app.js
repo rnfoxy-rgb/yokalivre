@@ -42,6 +42,9 @@ function avecArticle(nom) {
   return 'la ' + nom;
 }
 
+const EN = new Set(['Martinique', 'Guadeloupe', 'Guyane', 'Polynésie française', 'Nouvelle-Calédonie']);
+const lieuTxt = nom => nom ? (EN.has(nom) ? 'en ' : 'à ') + nom : 'vers votre destination';
+
 function statutVers(b, territoireId) {
   const l = b.livraisons.find(x => x.territoire_id === territoireId);
   return l ? l.statut : 'inconnu';
@@ -729,11 +732,11 @@ function afficher() {
   resume.replaceChildren();
   if (liste.length) {
     const h = elt('h2', '', 'titre-liste');
-    h.append(icone('boutique-specialisee'), document.createTextNode('Boutiques qui livrent ' + versTxt(nomZone)));
+    h.append(icone('boutique-specialisee'), document.createTextNode('Boutiques qui livrent ' + lieuTxt(nomZone)));
     resume.append(h);
     const n = liste.length, c = confirmees;
-    resume.append(elt('p', `${n} boutique${n > 1 ? 's' : ''} pour « ${terme || 'tous les univers'} »`
-      + ` · ${c} confirmée${c > 1 ? 's' : ''} par une source`, 'compte'));
+    resume.append(elt('p', 'Recherche : ' + (terme || 'tous les univers'), 'sous-titre'));
+    resume.append(elt('p', `${n} boutique${n > 1 ? 's' : ''} · ${c} confirmée${c > 1 ? 's' : ''} par une source`, 'compte'));
   }
 
   resultats.replaceChildren();
@@ -764,6 +767,19 @@ function afficher() {
       resultats.append(elt('p', 'Elles vendent ce type d’article, mais leur catalogue ne cite pas ce produit précis. À vérifier chez le marchand.', 'compte'));
     }
     resultats.append(fiche(x.b, terme, territoireId, x.doute ? termes(terme) : null));
+  }
+  // Lien vers la page du rayon (existe seulement si une boutique confirmée vers ce territoire y figure)
+  const terrChoisi = TERRITOIRES.find(t => t.id === territoireId);
+  if (terrChoisi && liste.length) {
+    const sl = SLUGS_TERR[terrChoisi.nom] || slugTxt(terrChoisi.nom);
+    const cat1 = (liste[0].b.categories || []).find(c => slugTxt(c)
+      && BOUTIQUES.some(b => statutVers(b, territoireId) === 'confirme' && (b.categories || []).includes(c)));
+    if (cat1) {
+      const lien = elt('a', 'Voir aussi les boutiques de la catégorie « ' + cat1 + ' »', 'voir-categorie');
+      lien.href = '/' + sl + '/' + slugTxt(cat1);
+      lien.append(document.createTextNode(' ›'));
+      resultats.append(lien);
+    }
   }
   resultats.append(encartPub());
   tracerRoutes();
@@ -887,7 +903,7 @@ async function choisirDestination() {
   if (id !== null) zone.value = id;
 }
 
-document.addEventListener('click', e => { if (e.target && e.target.id === 'proposer') { e.preventDefault(); ouvrirProposition(); } });
+document.addEventListener('click', e => { if (e.target && e.target.closest && e.target.closest('#proposer, .proposer-lien')) { e.preventDefault(); ouvrirProposition(); } });
 
 async function demarrer() {
   try {
@@ -958,6 +974,8 @@ async function demarrer() {
       btn.onclick = () => { q.value = e; afficher(); };
       ex.append(btn);
     }
+    // Recherche partageable : /?q=durite+turbo&d=martinique
+    if (ARRIVEE.get('q')) q.value = ARRIVEE.get('q').slice(0, 120);
     afficher();
   } catch (e) {
     resume.textContent = '';
@@ -1049,4 +1067,15 @@ demarrer().then(() => { if (ARRIVEE.get('proposer') === '1') ouvrirProposition()
       await attendre(1200 + Math.random() * 1200);
     }
   })();
+})();
+
+
+/* Panneau « Affiner » : toujours ouvert sur ordinateur, replié sur téléphone. */
+(function affiner() {
+  const d = document.querySelector('.affiner');
+  if (!d || !window.matchMedia) return;
+  const mq = window.matchMedia('(max-width:860px)');
+  const maj = () => { d.open = !mq.matches; };
+  maj();
+  mq.addEventListener ? mq.addEventListener('change', maj) : mq.addListener(maj);
 })();
