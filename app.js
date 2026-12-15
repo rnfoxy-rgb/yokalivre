@@ -168,6 +168,21 @@ function catalogueDoute(b, terme) {
   return false;
 }
 
+// Niveau de correspondance entre la boutique et ce qui est tapé :
+// 2 = le catalogue cite tous les mots clés, 1 = il en cite au moins un,
+// 0 = même univers seulement (suggestion large, jamais une preuve que le produit est vendu).
+function niveauMatch(b, terme) {
+  const { mots, cles } = termes(terme);
+  if (!mots.length) return 2;
+  const texte = propre(b.nom + ' ' + (b.categories || []).join(' ') + ' ' + (b.mots_cles || ''));
+  const dico = new Set(texte.split(' '));
+  const cite = mot => (synonyms[mot] || [mot]).some(f => {
+    const g = propre(f); return g.includes(' ') ? texte.includes(g) : dico.has(g);
+  });
+  const n = cles.filter(cite).length;
+  return n === cles.length ? 2 : n > 0 ? 1 : 0;
+}
+
 function lienRecherche(b, terme) {
   if (!b.recherche_url) return null;
   try {
@@ -705,7 +720,7 @@ function afficher() {
   let liste = BOUTIQUES.filter(b => !(cat && !(b.categories || []).includes(cat)))
     .filter(b => !origine.value || (origine.value === '__om' ? estOutreMer(b) : b.pays === origine.value))
     .filter(b => !(specialisees.checked && b.type !== 'spécialisée'))
-    .map(b => ({ b, score: pertinence(b, terme), doute: catalogueDoute(b, terme) }))
+    .map(b => ({ b, score: pertinence(b, terme), doute: catalogueDoute(b, terme), niveau: terme ? niveauMatch(b, terme) : 2 }))
     .filter(x => x.score > 0 && !(terme && horsSujet(x.b, terme)));
 
   const rang = x => {
@@ -722,17 +737,23 @@ function afficher() {
   };
   // Ordre : celles qui livrent d'abord (pertinentes, puis « pas sûr »), celles qui ne livrent pas tout en bas
   const nonLivre = x => statutVers(x.b, territoireId) === 'exclu' ? 1 : 0;
-  liste.sort((a, b) => (nonLivre(a) - nonLivre(b)) || (a.doute - b.doute) || rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
+  liste.sort((a, b) => (nonLivre(a) - nonLivre(b)) || ((b.niveau > 0) - (a.niveau > 0)) || (b.niveau - a.niveau) || (a.doute - b.doute) || rang(b) - rang(a) || a.b.nom.localeCompare(b.b.nom));
+  // Les correspondances précises (niveau > 0) restent affichées ; les suggestions larges
+  // (niveau 0) passent derrière un bouton, sauf s'il n'y a rien d'autre.
+  const precises = liste.filter(x => x.niveau > 0);
+  const suggestions = liste.filter(x => x.niveau === 0);
 
   const nomZone = (TERRITOIRES.find(t => t.id === territoireId) || {}).nom || '';
-  const confirmees = liste.filter(x => statutVers(x.b, territoireId) === 'confirme').length;
+  const base = precises.length ? precises : liste;
+  const confirmees = base.filter(x => statutVers(x.b, territoireId) === 'confirme').length;
   resume.replaceChildren();
   if (liste.length) {
     const h = elt('h2', '', 'titre-liste');
     h.append(icone('boutique-specialisee'), document.createTextNode('Boutiques qui livrent ' + versTxt(nomZone)));
     resume.append(h);
-    const n = liste.length, c = confirmees;
-    resume.append(elt('p', `${n} boutique${n > 1 ? 's' : ''} pour « ${terme || 'tous les univers'} »`
+    const n = base.length, c = confirmees;
+    const quoi = precises.length ? 'boutique' + (n > 1 ? 's' : '') : 'suggestion' + (n > 1 ? 's' : '') + ' de catégorie';
+    resume.append(elt('p', `${n} ${quoi} pour « ${terme || 'tous les univers'} »`
       + ` · ${c} confirmée${c > 1 ? 's' : ''} par une source`, 'compte'));
   }
 
@@ -757,13 +778,35 @@ function afficher() {
     resultats.append(vide);
     return;
   }
-  let sepose = false;
-  for (const x of liste) {
-    if (x.doute && !sepose && !nonLivre(x)) {
-      sepose = true;
-      resultats.append(elt('p', 'Elles vendent ce type d’article, mais leur catalogue ne cite pas ce produit précis. À vérifier chez le marchand.', 'compte'));
+  const ajouter = (x) => resultats.append(fiche(x.b, terme, territoireId, x.niveau === 0 || x.doute ? termes(terme) : null));
+  if (!precises.length && suggestions.length) {
+    // Uniquement des suggestions : on le dit clairement.
+    const avis = elt('div', '', 'suggestions-seules');
+    avis.append(elt('h2', 'Aucune boutique ne cite « ' + terme + ' » dans son catalogue'));
+    avis.append(elt('p', 'Voici des boutiques de la même catégorie qui livrent peut-être ce produit : à vérifier chez le marchand.', 'note'));
+    resultats.append(avis);
+    suggestions.forEach(ajouter);
+  } else {
+    precises.forEach(ajouter);
+    if (suggestions.length) {
+      const bloc = elt('div', '', 'voir-aussi');
+      const bouton = elt('button', 'Voir aussi les boutiques de cette catégorie (' + suggestions.length + ')', 'secondaire');
+      bouton.type = 'button'; bouton.setAttribute('aria-expanded', 'false');
+      const zoneSugg = elt('div', '', 'suggestions'); zoneSugg.hidden = true;
+      bouton.addEventListener('click', () => {
+        const ouvert = zoneSugg.hidden;
+        if (ouvert && !zoneSugg.children.length) {
+          zoneSugg.append(elt('p', 'Elles sont dans la même catégorie, mais leur catalogue ne cite pas ce produit précis. À vérifier chez le marchand.', 'compte'));
+          for (const x of suggestions) zoneSugg.append(fiche(x.b, terme, territoireId, termes(terme)));
+          tracerRoutes();
+        }
+        zoneSugg.hidden = !ouvert;
+        bouton.setAttribute('aria-expanded', String(ouvert));
+        bouton.textContent = ouvert ? 'Masquer les boutiques de cette catégorie' : 'Voir aussi les boutiques de cette catégorie (' + suggestions.length + ')';
+      });
+      bloc.append(bouton);
+      resultats.append(bloc, zoneSugg);
     }
-    resultats.append(fiche(x.b, terme, territoireId, x.doute ? termes(terme) : null));
   }
   resultats.append(encartPub());
   tracerRoutes();
