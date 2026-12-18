@@ -37,6 +37,38 @@
     6,
     10
    ]
+  },
+  {
+   "a_verifier": 7,
+   "confirmees": {
+    "8": [
+     "iaoraecomtahiti.com",
+     "phenix-polynesie.com",
+     "polymat.pf"
+    ]
+   },
+   "credits": 6,
+   "date": "2026-12-18",
+   "duree_lectures_s": 628.8,
+   "non_lus": 1,
+   "numero": 2,
+   "requetes": 6,
+   "secteurs": {
+    "7": [
+     "Alimentation & Boissons",
+     "Moto",
+     "Nautique"
+    ],
+    "8": [
+     "Alimentation & Boissons",
+     "Nautique",
+     "Pneus"
+    ]
+   },
+   "territoires": [
+    7,
+    8
+   ]
   }
  ],
  "programme": {
@@ -44,6 +76,6 @@
   "max_passages": 4,
   "max_requetes": 24
  },
- "total_requetes": 6,
+ "total_requetes": 12,
  "verif_ecriture": "2026-12-10T19:15:24.169368+00:00"
 }
