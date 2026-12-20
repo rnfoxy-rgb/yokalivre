@@ -132,7 +132,7 @@ ${noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<link rel="c
 </section>
 <footer>
   <nav class="pied-territoires" aria-label="Boutiques par territoire"><b>Boutiques qui livrent :</b> ${data_pied}</nav>
-  <div>Chaque condition de livraison affichée vient de la boutique elle-même, avec le lien de la page et la date de lecture. · <a href="/a-propos">À propos</a> · <a href="/?proposer=1">Proposer un site</a></div>
+  <div>Chaque condition de livraison affichée vient de la boutique elle-même, avec le lien de la page et la date de lecture. · <a href="/livraison-dom">Livraison DOM-TOM</a> · <a href="/a-propos">À propos</a> · <a href="/?proposer=1">Proposer un site</a></div>
 </footer>
 </body>
 </html>`;
@@ -198,8 +198,38 @@ export function pageUnivers(data, terrSlug, univSlug) {
   });
 }
 
+export function pageLivraisonDom(data) {
+  const parTerr = data.territoires.map(t => ({ t, n: confirmees(data, t).length }));
+  const enLigne = data.boutiques.filter(b => b.livraisons.some(l => l.statut === 'confirme'));
+  const unisTous = univers(enLigne).slice(0, 12);
+  const liTerr = parTerr.map(({ t, n }) =>
+    `<li><a href="/${esc(t.slug)}">Livraison ${esc(lieu(t.nom))}</a> <span class="note">(${n} boutique${n > 1 ? 's' : ''} confirmée${n > 1 ? 's' : ''})</span></li>`).join('');
+  const liUnis = unisTous.map(u => `<li><a href="/?u=${esc(u.slug)}">${esc(u.nom)}</a> <span class="note">(${u.boutiques.length})</span></li>`).join('');
+  const intro = `<p class="chapeau">Beaucoup de boutiques en ligne ne livrent pas les DOM-TOM, ou le font à un tarif qui efface l'économie. Yokalivré relève à l'avance leurs conditions de livraison : ${enLigne.length} boutiques ont une livraison outre-mer confirmée par une page officielle, avec la date de lecture.</p>
+  <p><a class="primaire" href="/">Chercher un article</a></p>`;
+  const corps = `<h2>Choisir son territoire</h2>
+  <ul class="univers-liste">${liTerr}</ul>
+  ${liUnis ? `<h2>Choisir un univers</h2><ul class="univers-liste">${liUnis}</ul>` : ''}
+  <h2>À savoir avant de commander</h2>
+  <ul class="points">
+    <li>L'octroi de mer et la TVA locale peuvent s'ajouter à l'arrivée : le prix affiché par la boutique n'est pas toujours le prix final.</li>
+    <li>Certaines boutiques facturent hors TVA pour l'outre-mer : la fiche l'indique par la pastille « facturé hors TVA ».</li>
+    <li>Certains produits sont souvent refusés par avion ou par la poste, par exemple les batteries au lithium et les aérosols : la restriction est notée sur la fiche quand la boutique la précise.</li>
+    <li>Une boutique peut livrer un territoire et pas un autre. Vérifiez toujours le territoire exact sur la fiche.</li>
+  </ul>
+  <h2>Comment Yokalivré vérifie</h2>
+  <p class="chapeau">Chaque fiche renvoie à la page de la boutique qui atteste la livraison, avec la date de lecture. Le classement ne dépend d'aucune rémunération. <a href="/a-propos">En savoir plus sur Yokalivré</a>.</p>`;
+  return gabarit({
+    titre: 'Livraison DOM-TOM : les boutiques en ligne qui livrent l\'outre-mer — Yokalivré',
+    description: `${enLigne.length} boutiques en ligne qui livrent les DOM-TOM : Martinique, Guadeloupe, Guyane, Réunion, Mayotte et autres territoires. Conditions vérifiées sur les sites des marchands.`,
+    chemin: '/livraison-dom', h1: 'Livraison DOM-TOM : quelles boutiques livrent chez nous ?', intro, corps,
+    ariane: [['Accueil', '/'], ['Livraison DOM-TOM', '/livraison-dom']],
+    noindex: false, pied: piedTerritoires(data)
+  });
+}
+
 export function sitemap(data) {
-  const urls = [['/', 1.0], ['/a-propos', 0.5]];
+  const urls = [['/', 1.0], ['/livraison-dom', 0.9], ['/a-propos', 0.5]];
   for (const t of data.territoires) {
     const liste = confirmees(data, t);
     if (liste.length >= SEUIL_INDEX) urls.push(['/' + t.slug, 0.9]);
