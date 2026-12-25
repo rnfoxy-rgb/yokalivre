@@ -69,6 +69,41 @@
     7,
     8
    ]
+  },
+  {
+   "a_verifier": 9,
+   "confirmees": {
+    "2": [
+     "bcd-jeux.fr",
+     "ecolaines.com",
+     "pizzalyght.fr"
+    ],
+    "4": [
+     "shop.zotgarages.re"
+    ]
+   },
+   "credits": 6,
+   "date": "2026-12-25",
+   "duree_lectures_s": 621.9,
+   "non_lus": 0,
+   "numero": 3,
+   "requetes": 6,
+   "secteurs": {
+    "2": [
+     "Alimentation & Boissons",
+     "Nautique",
+     "Loisirs"
+    ],
+    "4": [
+     "Alimentation & Boissons",
+     "Nautique",
+     "Pneus"
+    ]
+   },
+   "territoires": [
+    4,
+    2
+   ]
   }
  ],
  "programme": {
@@ -76,6 +111,6 @@
   "max_passages": 4,
   "max_requetes": 24
  },
- "total_requetes": 12,
+ "total_requetes": 18,
  "verif_ecriture": "2026-12-10T19:15:24.169368+00:00"
 }
